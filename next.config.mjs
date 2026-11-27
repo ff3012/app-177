@@ -1,8 +1,10 @@
 // Seiten, die ein Fremdsystem einbetten darf: nur das schreibgeschützte Feuerwehrhaus-Dashboard
-// (/dashboard/[token], Link-geschützt, keine Aktionen auf der Seite) darf in einem iFrame von BlaulichtSMS
-// erscheinen ("HTML/iFrame-Integration" im BlaulichtSMS-Dashboard). Alle übrigen Seiten bleiben gegen
-// Einbettung gesperrt (Clickjacking-Schutz).
-const DASHBOARD_FRAME_ANCESTORS = "frame-ancestors 'self' https://blaulichtsms.net https://*.blaulichtsms.net";
+// (/dashboard/[token], Link-geschützt, keine Aktionen auf der Seite) darf in einem iFrame der Infoscreen-
+// Anbieter erscheinen: BlaulichtSMS ("HTML/iFrame-Integration") und LEA ("Externe Seite",
+// infoscreen-lea.feuerwehr.gv.at - bewusst nur dieser Host, nicht die ganze Domain feuerwehr.gv.at).
+// Alle übrigen Seiten bleiben gegen Einbettung gesperrt (Clickjacking-Schutz).
+const DASHBOARD_FRAME_ANCESTORS =
+  "frame-ancestors 'self' https://blaulichtsms.net https://*.blaulichtsms.net https://infoscreen-lea.feuerwehr.gv.at";
 
 const contentSecurityPolicy = (frameAncestors) => [
   "default-src 'self'",
