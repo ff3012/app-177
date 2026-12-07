@@ -457,6 +457,19 @@ sizes referenced in `manifest.ts`/`layout.tsx` metadata (16/32/180/192/512).
 A visual redesign proposal ("Signalrot") was produced in Claude Design and checked for desktop/iOS/Android
 feasibility before any code changed. The check found the mockup unsafe to adopt wholesale: it's a static
 canvas file (Claude Design's own `<x-dc>`/`{{ }}` template syntax, not runnable code) with two parallel
+**Fehler-Bildschirm und Offline-Fallback (2026-12-07, Google-Play-Ablehnung "App reagiert nicht")**: Google lehnte
+Version 4 der Android-Hülle ab, weil beim erneuten Laden der App der weiße Next.js-Bildschirm "Application error: a
+client-side exception has occurred" erschien (nach einem Neustart der App war er weg). Die Ursache ist nicht
+nachgewiesen (am Entwicklungsrechner nicht reproduzierbar); zwei konkrete Schwachstellen wurden behoben:
+`src/app/error.tsx` und `src/app/global-error.tsx` (beide nutzen `components/error-recovery.tsx`, nur Inline-Styles,
+weil `global-error` das Root-Layout ersetzt) zeigen statt der englischen Meldung einen deutschen Hinweis mit Knopf
+"Neu laden" und laden beim ersten Fehler einmal automatisch neu (höchstens alle 30 s, Logik in
+`src/lib/error-recovery.ts`). Und `public/sw.js` lieferte bei fehlgeschlagener Navigation das gespeicherte HTML von
+`/offline-kalender` unter der Adresse JEDER Seite aus, was beim Hydratisieren genau diesen Fehler auslösen kann; jetzt
+wird nur `/offline-kalender` selbst aus dem Cache bedient, alle anderen Adressen werden dorthin umgeleitet
+(`CACHE_NAME` auf v4, Test: `src/lib/service-worker-fallback.test.ts`). Die Android-`versionCode` muss für jedes
+neue Play-Bundle erhöht werden (`android/app/build.gradle`).
+
 fixed-width mockups (1160px desktop, 390px mobile) and zero `@media` queries, so none of its markup is
 reusable — only the color/type language transfers. Its mobile section specifically has no
 `env(safe-area-inset-*)` handling anywhere and no `position:fixed` on the bottom tab bar (it only *looks*

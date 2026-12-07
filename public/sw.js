@@ -4,7 +4,7 @@
 // install nie erneut aus, nur weil sich der Inhalt von /offline-kalender in einem späteren Deploy
 // geändert hat. Ohne diesen Versionsbump bleibt ein bereits installiertes Gerät auf unbestimmte
 // Zeit beim alten, gecachten Stand - siehe auch "Build & Einbindung" im Design-Spec.
-const CACHE_NAME = 'ff-purkersdorf-shell-v3';
+const CACHE_NAME = 'ff-purkersdorf-shell-v4';
 const OFFLINE_URL = '/offline.html';
 const OFFLINE_KALENDER_URL = '/offline-kalender';
 const STATIC_PRECACHE_URLS = [OFFLINE_URL, '/icons/icon-192.png', '/icons/icon-512.png'];
@@ -84,15 +84,25 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
+  const requestPath = new URL(event.request.url).pathname;
   const isNavigation = event.request.mode === 'navigate';
-  const isNextStaticAsset = new URL(event.request.url).pathname.startsWith('/_next/');
+  const isNextStaticAsset = requestPath.startsWith('/_next/');
   if (!isNavigation && !isNextStaticAsset) return;
 
   event.respondWith(
     fetch(event.request).catch(async () => {
       if (isNavigation) {
         const kalender = await caches.match(OFFLINE_KALENDER_URL);
-        if (kalender) return kalender;
+        if (kalender) {
+          // Den gespeicherten Offline-Kalender NUR unter seiner eigenen Adresse ausliefern. Früher wurde sein HTML
+          // unter der Adresse jeder beliebigen Seite (z. B. /meine-feuerwehr) ausgeliefert, sobald eine Anfrage kurz
+          // scheiterte (etwa direkt nach dem Aufwachen der App ohne Netz). Next.js hydratisiert dann Inhalt einer
+          // anderen Route als die der Adresse und wirft "Application error: a client-side exception has occurred"
+          // (weißer Bildschirm, erst nach einem Neustart der App wieder gut). Deshalb für alle anderen Adressen
+          // umleiten, sodass Adresse und Inhalt übereinstimmen.
+          if (requestPath === OFFLINE_KALENDER_URL) return kalender;
+          return Response.redirect(new URL(OFFLINE_KALENDER_URL, self.location.origin).href, 302);
+        }
         const fallback = await caches.match(OFFLINE_URL);
         return fallback || Response.error();
       }
