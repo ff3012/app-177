@@ -12,6 +12,7 @@ const PUBLIC_PATH_PREFIXES = [
   '/passwort-zuruecksetzen',
   '/registrieren',
   '/datenschutz',
+  '/app-installieren',
   '/drohnen-schnell',
   '/berichte-schnell',
   '/api/cron',

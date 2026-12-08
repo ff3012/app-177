@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import { prisma } from '@/lib/db/prisma';
 import { getValidDashboardToken, touchDashboardTokenUsage } from '@/lib/dashboard/token';
 import { getDashboardEvents, getDashboardVehicleBookings, getUpcomingVehicleBookingsCount } from '@/lib/dashboard/data';
-import { generateAppQrCodeDataUri, APP_URL } from '@/lib/dashboard/qr-code';
+import { generateAppQrCodeDataUri, APP_INSTALL_URL } from '@/lib/dashboard/qr-code';
 import { ClockDisplay } from './clock-display';
 import { HeightFittedList } from '@/components/dashboard/height-fitted-list';
 import { FitText } from '@/components/dashboard/fit-text';
@@ -80,10 +80,10 @@ export default async function DashboardPage({ params }: { params: Promise<{ toke
   const showDuties = Boolean(duty && (duty.vehicleCleaning || duty.socialEvening));
   // Brett aktiv: nur die ersten 5 Termine (serverseitig gekürzt).
   const visibleEvents = showBulletin ? events.slice(0, 5) : events;
-  // Einzige Quelle für die angezeigte App-URL (Footer + QR-Karte) - APP_URL selbst kommt aus
-  // qr-code.ts (process.env.AUTH_URL, mit Literal-Fallback), hier nur für die reine Anzeige
-  // (ohne Protokoll/abschließenden Slash) aufbereitet.
-  const appUrlDisplay = APP_URL.replace(/^https?:\/\//, '').replace(/\/$/, '');
+  // Einzige Quelle für die angezeigte App-URL (Footer + QR-Karte) - APP_INSTALL_URL (die Seite, auf die der
+  // QR-Code zeigt) kommt aus qr-code.ts (process.env.AUTH_URL, mit Literal-Fallback), hier nur für die reine
+  // Anzeige (ohne Protokoll/abschließenden Slash) aufbereitet.
+  const appUrlDisplay = APP_INSTALL_URL.replace(/^https?:\/\//, '').replace(/\/$/, '');
   // Nur für die Dashboard-Kopfzeile ausgeschrieben ("Feuerwehr Wolfsgraben" statt "FF Wolfsgraben") -
   // Organization.name selbst bleibt unverändert (wird an vielen anderen Stellen der App als "FF ..."
   // erwartet/angezeigt, z. B. Verwaltung-Dropdowns), das ist eine reine Anzeige-Transformation hier.

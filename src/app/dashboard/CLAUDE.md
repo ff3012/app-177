@@ -64,9 +64,14 @@ mockup), not derived from scratch — the spec at
   generation ever added to this app; the Drohnengruppe's QR-Schnellerfassung link has never rendered an
   actual QR image in-app, only shown the raw link/copy button) to build an SVG, base64-encoded as a `data:`
   URI — no extra route handler needed since it's generated directly inside the Server Component.
-  `generateAppQrCodeDataUri()` is a thin wrapper around it for the app-install URL (`APP_URL`, read from
-  `process.env.AUTH_URL` the same way `buildDashboardLink` in `admin/heimatfeuerwehr/page.tsx` does, falling
-  back to the literal production URL if unset), used only by the public dashboard page's own QR card. The
+  `generateAppQrCodeDataUri()` is a thin wrapper around it for the app-install page (`APP_INSTALL_URL` =
+  `APP_URL` + `/app-installieren`; `APP_URL` is read from `process.env.AUTH_URL` the same way
+  `buildDashboardLink` in `admin/heimatfeuerwehr/page.tsx` does, falling back to the literal production URL
+  if unset), used only by the public dashboard page's own QR card. Since 2026-12-08 the QR no longer points at
+  the login page but at the static, login-free page `src/app/app-installieren/page.tsx` (public via
+  `PUBLIC_PATH_PREFIXES`), which branches into Android (Play Store link), iPhone (step-by-step "Zum
+  Home-Bildschirm" until the App Store release) and a short login hint (official e-mail address, preferably
+  the feuerwehr.gv.at one). When the iOS app lands in the App Store, change the iPhone card there. The
   admin page's per-token "QR anzeigen" `<details>` disclosure does **not** reuse that same code for every
   row — each dashboard token gets its own QR code encoding that token's actual dashboard link
   (`generateQrCodeDataUri(buildDashboardLink(token.token))`, precomputed per token before the JSX return),
