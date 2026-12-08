@@ -303,6 +303,16 @@ export function ProfileMenu({
             </div>
           )}
 
+          <div className="mt-4 border-t border-neutral-200 pt-3">
+            <Link
+              href="/profile/ical"
+              onClick={() => setOpen(false)}
+              className="text-sm font-medium text-brand hover:underline"
+            >
+              Persönliche iCAL URL
+            </Link>
+          </div>
+
           {/* Konto-Löschung direkt in der App (Apple App Store Richtlinie 5.1.1(v)) - auf Mobile UND Desktop. */}
           <div className="mt-4 border-t border-neutral-200 pt-3">
             <Link

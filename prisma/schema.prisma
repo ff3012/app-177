@@ -327,6 +327,13 @@ model User {
   // Recht für den MCP-Connector (siehe McpAccess). Vergabe: lib/auth/permissions.ts canGrantMcpAccess.
   mcpAccess McpAccess @default(NONE)
 
+  // Persönlicher, widerrufbarer iCAL-Abo-Link (Route /kalender/ics/u/[token], siehe
+  // docs/superpowers/specs/2026-12-08-persoenliche-ical-links-design.md). Klartext, weil der Link in der App
+  // wieder angezeigt werden muss; 256 Bit Zufall. null = noch nie angefordert. Bleibt bei Deaktivierung und
+  // Konto-Anonymisierung erhalten, damit der Feed dann einen leeren Kalender liefert (statt 404).
+  icalToken          String?   @unique
+  icalTokenCreatedAt DateTime?
+
   oauthTokens    OauthToken[]
   oauthAuthCodes OauthAuthorizationCode[]
   mcpAuditLogs   McpAuditLog[]

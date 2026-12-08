@@ -1,8 +1,16 @@
 import ical from 'ical-generator';
 import type { Event as PrismaEvent } from '@prisma/client';
 
-export function buildIcsCalendar(name: string, events: PrismaEvent[]): string {
+export interface BuildIcsOptions {
+  /** Empfohlenes Abruf-Intervall für Kalender-Apps (Sekunden); ohne Angabe wird kein Hinweis geschrieben. */
+  ttlSeconds?: number;
+}
+
+export function buildIcsCalendar(name: string, events: PrismaEvent[], options: BuildIcsOptions = {}): string {
   const calendar = ical({ name, timezone: 'Europe/Vienna' });
+  if (options.ttlSeconds !== undefined) {
+    calendar.ttl(options.ttlSeconds);
+  }
 
   for (const event of events) {
     calendar.createEvent({

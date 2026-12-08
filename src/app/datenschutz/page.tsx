@@ -51,7 +51,7 @@ export default function DatenschutzPage() {
         <ul className="mb-4 list-disc pl-5">
           <li>Konto- und Profildaten: Name, E-Mail-Adresse, Telefonnummer, Dienstgrad, Standesbuchnummer, Heimatfeuerwehr.</li>
           <li>Nutzungsdaten der Feuerwehr-Module: Kalendereinträge, Drohnenflug-Protokolle, Fahrzeug-Reservierungen, hochgeladene Einsatz-/Übungsfotos.</li>
-          <li>Technische Daten: Push-Benachrichtigungs-Endpunkte (nur bei aktivierter Benachrichtigungsfunktion), Zeitpunkt der letzten Anmeldung.</li>
+          <li>Technische Daten: Push-Benachrichtigungs-Endpunkte (nur bei aktivierter Benachrichtigungsfunktion), Zeitpunkt der letzten Anmeldung, auf Wunsch ein persönlicher Kalender-Abo-Link (iCAL), über den deine Termine in einer Kalender-App abrufbar sind; der Link lässt sich jederzeit erneuern und wird bei Austritt gesperrt.</li>
         </ul>
 
         <h2 className="mb-2 mt-6 text-lg font-semibold text-neutral-900">Auftragsverarbeiter</h2>

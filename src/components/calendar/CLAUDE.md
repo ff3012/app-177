@@ -348,6 +348,32 @@ disabling/rotating the route's tokens too, which breaks those existing subscript
 deferred decision, not an oversight. `components/ui/copy-link-button.tsx` is unaffected — it's a shared
 component also used elsewhere (activation links, etc.), only these two call sites were removed.
 
+**Persönliche iCAL-Links (2026-12-08, ersetzt die entfernten Org-Links für Mitglieder)** — jedes Mitglied kann unter
+`/profile/ical` (Profilmenü „Persönliche iCAL URL") einen eigenen Abo-Link erzeugen; Admins sehen/erneuern ihn im
+`UserFormSheet` (Abschnitt „iCAL-Link", Benutzerverwaltung). Das ist die bewusst **widerrufbare** Antwort auf die oben
+dokumentierte Sicherheitssorge (Token-in-URL ohne Rotation): `User.icalToken` (256 Bit, Klartext, weil die App ihn wieder
+anzeigen muss) + `icalTokenCreatedAt`; Route `kalender/ics/u/[token]/route.ts`, Logik in `src/lib/calendar/user-feed.ts`.
+Design/Begründung: `docs/superpowers/specs/2026-12-08-persoenliche-ical-links-design.md`.
+- **Zweck ist der Entzug bei Austritt:** deaktivierter oder selbst gelöschter Benutzer (`isActive = false`, Token bleibt
+  gespeichert) -> HTTP 200 mit gültigem, **leerem** Kalender „APP-17 – Zugang beendet", damit Kalender-Apps ihre Einträge
+  beim nächsten Abruf selbst entfernen; Reaktivierung stellt den Feed wieder her. Unbekanntes Token (auch nach „Neu
+  generieren" oder hartem `deleteUser`) -> 404, was Apps als Fehler zeigen, aber alte Einträge **behalten**. Deshalb
+  Austritt = **deaktivieren, nicht löschen** (Hinweis steht im Admin-Abschnitt).
+- **Terminumfang = Kalenderseite**, nicht die alten Org-Feeds: `buildUserEventsWhere` spiegelt den Query von
+  `kalender/page.tsx` (eigene Heimat-Org, abschnittsweit, bezirksweit, Drohnengruppe nur mit `canViewDroneModule`),
+  `isVisibleInUserFeed` den dortigen Nachfilter, `isHiddenBySondergruppeFilter` den Client-Filter in
+  `kalender-with-layers.tsx` (leere `ausgeblendeteSondergruppenIds` = alle **aktiven** Sondergruppen ausgeblendet, sonst
+  genau die genannten). Ebenen-Schalter (Meine Feuerwehr/Abschnitt/Bezirk/Drohnengruppe) sind nur clientseitig und
+  wirken **nicht** auf den Feed. Fenster: 90 Tage Rückblick. **Siebte Stelle der duplizierten Sichtbarkeitsregel** (siehe
+  Wurzel-CLAUDE.md): ändert sich die Regel, `user-feed.ts` von Hand mitziehen. `user-feed.db.test.ts` ist nur ein Verhaltenstest mit festen Erwartungswerten; er führt die
+  Abfrage aus `kalender/page.tsx` NICHT aus und erkennt daher keine Abweichung, wenn sich die Regel in `kalender/page.tsx` oder
+  `canViewEvent` ändert.
+- Die Route baut die Rechte bei jedem Abruf live aus der DB (`findUserWithRelationsById` + `buildSessionUser`), nie aus
+  einem Cache: Filter-/Drohnengruppen-Änderungen gelten ab dem nächsten Abruf der Kalender-App (Antwort `no-store`,
+  Kalender-TTL 1 h; die tatsächliche Abrufhäufigkeit bestimmt die App).
+- Admin-Zugriff nur über `readIcalTokenAs`/`regenerateIcalTokenAs` (`src/lib/calendar/ical-token-access.ts`, Prüfung
+  `canManageUserRecord`); der Token wird nur für den einen geöffneten Benutzer nachgeladen, nie in Listenzeilen.
+
 Formerly, that same card also documented: the per-organization feed is Abschnitt-scoped like the Kalender
 query itself; the legacy combined feed has no `Organization` row of its own to scope by, so it is pinned to
 one Abschnitt by `nummer` via `LEGACY_COMBINED_ICS_ABSCHNITT_NUMMER` (`lib/organizations/abschnitt.ts`,

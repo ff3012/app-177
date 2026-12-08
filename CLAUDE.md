@@ -318,7 +318,11 @@ kept in sync at every call site that duplicates it instead of calling it directl
 `canViewEvent` directly), `lib/push/audience.ts`'s `resolveEventAudienceUserIds`, and
 `lib/dashboard/data.ts`'s `getDashboardEvents` (a sixth call site, missed by the original Kalender-
 Sondergruppen implementation and added in a later final-review fix pass — this list is exhaustive as of
-that fix, keep it current). `canViewEvent` branches on `event.category` first:
+that fix, keep it current). A seventh duplicate is `lib/calendar/user-feed.ts` (`buildUserEventsWhere`/`isVisibleInUserFeed`),
+the query behind the personal iCAL link `kalender/ics/u/[token]` (see `src/components/calendar/CLAUDE.md`) — it mirrors
+`kalender/page.tsx` by hand. `user-feed.db.test.ts` is only a behavior test with fixed expected results; it does NOT run the
+query of `kalender/page.tsx`, so a change to the visibility rule there (or in `canViewEvent`) must be copied into `user-feed.ts`
+manually. `canViewEvent` branches on `event.category` first:
 - `ALLGEMEIN`: `event.organizationId === user.homeOrganizationId` **OR** (`event.isSectionWide` **AND** the
   event's Abschnitt equals the viewer's own `homeAbschnittOrganizationId`) **OR** `event.isDistrictWide`
   (bezirksweit — visible to every user in the whole Bezirk, independent of `organizationId`/Abschnitt; see

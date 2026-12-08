@@ -28,6 +28,8 @@ import { formatRelativeDate } from '@/lib/format';
 import { mcpRank, type McpAccessLevel } from '@/lib/mcp/access';
 import { DRONE_ROLE_OPTIONS, userSchema, type DroneRoleOption, type UserInput } from '@/lib/validation/user.schema';
 import { createUser, updateUser, deleteUser, sendPasswordResetEmailToUser, revokeMcpTokens } from '@/app/(app)/admin/benutzer/actions';
+import { getIcalLinkForUser, regenerateIcalLinkForUser } from '@/app/(app)/admin/benutzer/ical-actions';
+import type { AdminIcalInfo } from '@/lib/calendar/ical-token-access';
 
 const RESET_COOLDOWN_MS = 60_000;
 
@@ -367,6 +369,60 @@ export function UserFormSheet({
       toast.error('Die Verbindungen konnten nicht gesperrt werden (keine Berechtigung?).');
     } finally {
       setRevokePending(false);
+    }
+  }
+
+  // iCAL-Link: wird nur für den einen geöffneten Benutzer nachgeladen (nicht in den Listenzeilen).
+  // Link-Zustand wird an die Benutzer-ID gebunden: nach einem Benutzerwechsel wird der Link des vorigen
+  // Benutzers nie (auch nicht für einen Render) angezeigt.
+  const [icalState, setIcalState] = useState<{ id: string; info: AdminIcalInfo } | undefined>(undefined);
+  const [icalErrorState, setIcalErrorState] = useState<{ id: string; message: string } | undefined>(undefined);
+  const [icalPending, setIcalPending] = useState(false);
+  const icalTargetId = mode === 'edit' && open ? target?.id : undefined;
+  const icalTargetRef = useRef<string | undefined>(undefined);
+  icalTargetRef.current = icalTargetId;
+  const icalInfo: AdminIcalInfo | undefined = icalState && icalState.id === icalTargetId ? icalState.info : undefined; // undefined = lädt noch
+  const icalError = icalErrorState && icalErrorState.id === icalTargetId ? icalErrorState.message : null;
+
+  useEffect(() => {
+    if (!icalTargetId) return;
+    let cancelled = false;
+    setIcalState(undefined);
+    setIcalErrorState(undefined);
+    getIcalLinkForUser(icalTargetId)
+      .then((result) => {
+        if (cancelled) return;
+        if (result.error) setIcalErrorState({ id: icalTargetId, message: result.error });
+        else setIcalState({ id: icalTargetId, info: result.info ?? null });
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setIcalErrorState({ id: icalTargetId, message: 'Der iCAL-Link konnte nicht geladen werden.' });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [icalTargetId]);
+
+  async function handleRegenerateIcal() {
+    if (!target) return;
+    if (icalInfo && !window.confirm('Der bisherige Link funktioniert danach nicht mehr. Wirklich neu generieren?')) return;
+    const requestedId = target.id;
+    setIcalPending(true);
+    try {
+      const result = await regenerateIcalLinkForUser(requestedId);
+      // Wurde währenddessen ein anderer Benutzer geöffnet, darf das Ergebnis nicht angezeigt werden.
+      if (icalTargetRef.current !== requestedId) return;
+      if (result.error) {
+        toast.error(result.error);
+        return;
+      }
+      setIcalState({ id: requestedId, info: result.info ?? null });
+      toast.success('Neuer iCAL-Link erzeugt.');
+    } catch {
+      if (icalTargetRef.current === requestedId) toast.error('Der iCAL-Link konnte nicht erneuert werden.');
+    } finally {
+      setIcalPending(false);
     }
   }
 
@@ -879,6 +935,52 @@ export function UserFormSheet({
                           </Button>
                         </div>
                       )}
+                    </div>
+                  </section>
+                )}
+
+                {mode === 'edit' && target && (
+                  <section>
+                    <SectionLabel>iCAL-Link</SectionLabel>
+                    <div className="rounded-lg border border-line">
+                      <div className="flex flex-col gap-2 px-3.5 py-3">
+                        {icalError ? (
+                          <p className="text-[13px] text-danger">{icalError}</p>
+                        ) : icalInfo === undefined ? (
+                          <p className="text-[13px] text-ink-muted">Lädt…</p>
+                        ) : icalInfo ? (
+                          <>
+                            <div className="flex items-start gap-2">
+                              <p className="flex-1 break-all rounded-md border border-line bg-surface-sunken px-3 py-2 text-[13px] text-ink">
+                                {icalInfo.https}
+                              </p>
+                              <CopyLinkButton text={icalInfo.https} />
+                            </div>
+                            {icalInfo.createdAt && (
+                              <p className="text-[13px] text-ink-muted">
+                                Erstellt am {new Date(icalInfo.createdAt).toLocaleDateString('de-AT', { timeZone: 'Europe/Vienna' })}
+                              </p>
+                            )}
+                          </>
+                        ) : (
+                          <p className="text-[13px] text-ink-muted">Dieses Mitglied hat noch keinen persönlichen iCAL-Link.</p>
+                        )}
+                        <p className="text-[13px] text-ink-muted">
+                          Bei Austritt den Zugang <strong>deaktivieren</strong> (nicht löschen): Der Link liefert dann einen
+                          leeren Kalender und die Kalender-App räumt ihre Einträge selbst weg. Bei „Benutzer löschen" ist der
+                          Link sofort ungültig, die Kalender-App behält aber ihre bisherigen Einträge.
+                        </p>
+                        <div>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            disabled={icalPending || icalInfo === undefined || Boolean(icalError)}
+                            onClick={handleRegenerateIcal}
+                          >
+                            {icalInfo === null ? 'Link erzeugen' : 'Neu generieren'}
+                          </Button>
+                        </div>
+                      </div>
                     </div>
                   </section>
                 )}
