@@ -688,6 +688,11 @@ enum ChecklistStatus {
 
 // MCP-Connector (Claude/ChatGPT), siehe docs/superpowers/specs/2026-11-12-mcp-connector-design.md.
 // WRITE schließt READ ein.
+enum NativePushPlatform {
+  ANDROID
+  IOS
+}
+
 enum McpAccess {
   NONE
   READ
@@ -803,6 +808,9 @@ model FcmToken {
   id        String   @id @default(cuid())
   userId    String
   token     String   @unique
+  // Name historisch: seit iOS-Push (APNs) liegen hier die Geraete-Tokens beider Plattformen: FCM-Token (Android)
+  // oder roher APNs-Token (iOS). src/lib/push/native-push.ts verteilt nach dieser Spalte.
+  platform  NativePushPlatform @default(ANDROID)
   createdAt DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)

@@ -45,6 +45,12 @@ services:
       VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY}
       VAPID_SUBJECT: ${VAPID_SUBJECT}
       FIREBASE_SERVICE_ACCOUNT_JSON: ${FIREBASE_SERVICE_ACCOUNT_JSON}
+      # iOS-Push (APNs, src/lib/push/apns-client.ts). DEV: Xcode-Debug-Builds nutzen den Sandbox-Dienst von Apple.
+      APNS_KEY_ID: ${APNS_KEY_ID:-}
+      APNS_TEAM_ID: ${APNS_TEAM_ID:-}
+      APNS_KEY_P8: ${APNS_KEY_P8:-}
+      APNS_BUNDLE_ID: ${APNS_BUNDLE_ID:-at.bfkdostpoelten.app}
+      APNS_ENVIRONMENT: ${APNS_ENVIRONMENT:-sandbox}
       CRON_SECRET: ${CRON_SECRET}
       # Bewusst keine S3_*-Variablen - eine Test-/Dev-Umgebung braucht kein Off-Box-Backup ihrer
       # eigenen Wegwerfdaten. backup.sh wird auf diesem Stack ohnehin nicht per Cron eingerichtet.

@@ -12,8 +12,12 @@ second, parallel delivery path exists for members using the Play Store Android a
 Firebase Cloud Messaging (FCM), not Web Push, since Android's WebView doesn't support the Web Push API from
 inside a Capacitor native shell. See `src/lib/push/fcm-client.ts` for the FCM Admin SDK send path and
 `docs/superpowers/specs/2026-08-27-android-native-push-fcm-design.md` for the full design (device-token
-storage, the client-side enable/disable toggle, token rotation handling). iOS native push (APNs) remains
-explicitly out of scope. The rest of this file documents the Web Push mechanics only.
+storage, the client-side enable/disable toggle, token rotation handling). Since 2026-12-08 the iOS App Store app has native push too, via APNs directly (no Firebase):
+`src/lib/push/apns-client.ts` (HTTP/2 + ES256 JWT from the `.p8` key, env `APNS_KEY_ID/TEAM_ID/KEY_P8/BUNDLE_ID/ENVIRONMENT`)
+and `src/lib/push/native-push.ts`, which splits `FcmToken` rows by their `platform` column (ANDROID -> FCM, IOS -> APNs) at both send sites
+(`dispatch-news.ts`, `send-event-push.ts`). The table keeps its historical name `FcmToken`. Only 410 and 400 `BadDeviceToken` answers delete a token;
+a 403 (bad key/team config) is only logged. `APNS_ENVIRONMENT` must match how the app was installed (TestFlight/App Store = production, Xcode debug build = sandbox).
+Setup and Mac build: `docs/ios-app-store.md`. The rest of this file documents the Web Push mechanics only.
 
 **Reading is open to every member, on both mobile and desktop — this is not an admin-only module.**
 Only composing/managing posts is gated by the three-tier permission model below. This tripped up two

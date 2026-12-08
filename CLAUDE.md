@@ -452,11 +452,6 @@ Actions/API calls untouched so nothing dynamic ever gets stale-cached) + `compon
 (client-side `navigator.serviceWorker.register()`, best-effort). If you regenerate the icons, keep the same
 sizes referenced in `manifest.ts`/`layout.tsx` metadata (16/32/180/192/512).
 
-### Visual design ("Signalrot" pass)
-
-A visual redesign proposal ("Signalrot") was produced in Claude Design and checked for desktop/iOS/Android
-feasibility before any code changed. The check found the mockup unsafe to adopt wholesale: it's a static
-canvas file (Claude Design's own `<x-dc>`/`{{ }}` template syntax, not runnable code) with two parallel
 **Fehler-Bildschirm und Offline-Fallback (2026-12-07, Google-Play-Ablehnung "App reagiert nicht")**: Google lehnte
 Version 4 der Android-Hülle ab, weil beim erneuten Laden der App der weiße Next.js-Bildschirm "Application error: a
 client-side exception has occurred" erschien (nach einem Neustart der App war er weg). Die Ursache ist nicht
@@ -475,6 +470,21 @@ reusable — only the color/type language transfers. Its mobile section specific
 `env(safe-area-inset-*)` handling anywhere and no `position:fixed` on the bottom tab bar (it only *looks*
 fixed inside the mockup's static fake-phone frame), and its News module has no mobile layout for the admin
 composer at all (only a "Nachricht senden" trigger button, no destination screen) — adopting the mockup's
+**iOS-App (App Store, Capacitor, 2026-12-08)**: `ios/` ist ein fertig vorbereitetes Xcode-Projekt, das auf einem Mac nur noch gebaut und hochgeladen
+werden muss - Schritt-für-Schritt-Anleitung in `docs/ios-app-store.md` (Apple-Konto, APNs-Schlüssel, Archivieren, TestFlight, Store-Eintrag, Review-Notizen).
+Es wurde unter Windows vorbereitet und konnte dort nicht gebaut werden: der erste Xcode-Build ist der erste echte Test. Zwei Dinge sind Apple-Pflicht und im
+Code umgesetzt: **Konto-Löschung in der App** (Richtlinie 5.1.1(v), `/profile/konto`, `src/lib/account/`: das Konto wird ANONYMISIERT statt gelöscht, weil Flüge,
+Berichte, Termine, Dokumente und Fotos per Pflicht-Fremdschluessel auf den Benutzer zeigen und Nachweise bleiben müssen; der letzte aktive Bezirksadmin kann sich nicht
+löschen; Status DEAKTIVIERT via gesetztem `passwordChangedAt`, damit das Konto nicht als "nie aktiviert" in Atemschutz-/Drohnengruppen-Listen auftaucht) und das
+**Privacy-Manifest** `ios/App/App/PrivacyInfo.xcprivacy` (muss zu den Angaben im App-Store-Datenschutz-Fragebogen und zu `/datenschutz` passen). iOS-Push laeuft direkt über APNs, siehe
+`src/lib/push/CLAUDE.md`. `ios/App/CapApp-SPM/Package.swift` wird von `cap sync` erzeugt (unter Windows mit Backslash-Pfaden, die auf dem Mac nicht funktionieren, im Repo auf
+`/` korrigiert; `npm run cap:sync:prod` auf dem Mac erzeugt sie ohnehin neu).
+
+### Visual design ("Signalrot" pass)
+
+A visual redesign proposal ("Signalrot") was produced in Claude Design and checked for desktop/iOS/Android
+feasibility before any code changed. The check found the mockup unsafe to adopt wholesale: it's a static
+canvas file (Claude Design's own `<x-dc>`/`{{ }}` template syntax, not runnable code) with two parallel
 bottom-tab-bar navigation for real would mean building genuine safe-area-aware fixed positioning and
 designing that missing composer flow from scratch, both real engineering work, not a copy job.
 

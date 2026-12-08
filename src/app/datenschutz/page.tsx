@@ -93,10 +93,13 @@ export default function DatenschutzPage() {
 
         <h2 className="mb-2 mt-6 text-lg font-semibold text-neutral-900">Konto löschen</h2>
         <p className="mb-4">
-          Du kannst die Löschung deines Kontos jederzeit beim Datenschutzbeauftragten (siehe oben) per
-          E-Mail oder Telefon beantragen. Mit der Löschung werden dein Profil und deine Zugangsdaten
-          entfernt. Daten, die einer gesetzlichen oder dienstlichen Aufbewahrungspflicht unterliegen (z. B.
-          Drohnenflug-Protokolle), bleiben für die oben genannten Fristen bestehen.
+          Du kannst dein Konto jederzeit selbst in der App löschen: angemeldet im Profilmenü unter „Konto
+          löschen“. Alternativ kannst du die Löschung beim Datenschutzbeauftragten (siehe oben) per E-Mail oder
+          Telefon beantragen. Mit der Löschung werden dein Name, deine Kontaktdaten, deine Zugangsdaten, deine
+          Atemschutz-Daten und deine Push-Geräte entfernt und dein Konto wird deaktiviert. Daten, die einer
+          gesetzlichen oder dienstlichen Aufbewahrungspflicht unterliegen (z. B. Drohnenflug-Protokolle), bleiben
+          für die oben genannten Fristen bestehen, enthalten aber danach nur noch die Angabe „Gelöschtes
+          Mitglied“ statt deines Namens.
         </p>
 
         <h2 className="mb-2 mt-6 text-lg font-semibold text-neutral-900">Rechte der Nutzer</h2>

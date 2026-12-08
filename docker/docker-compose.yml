@@ -26,6 +26,12 @@ services:
       VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY}
       VAPID_SUBJECT: ${VAPID_SUBJECT}
       FIREBASE_SERVICE_ACCOUNT_JSON: ${FIREBASE_SERVICE_ACCOUNT_JSON}
+      # iOS-Push (APNs, src/lib/push/apns-client.ts) - Werte aus dem Apple-Developer-Konto, siehe docker/README.md
+      APNS_KEY_ID: ${APNS_KEY_ID:-}
+      APNS_TEAM_ID: ${APNS_TEAM_ID:-}
+      APNS_KEY_P8: ${APNS_KEY_P8:-}
+      APNS_BUNDLE_ID: ${APNS_BUNDLE_ID:-at.bfkdostpoelten.app}
+      APNS_ENVIRONMENT: ${APNS_ENVIRONMENT:-production}
       CRON_SECRET: ${CRON_SECRET}
       S3_BACKUP_BUCKET: ${S3_BACKUP_BUCKET}
       S3_ENDPOINT_URL: ${S3_ENDPOINT_URL}

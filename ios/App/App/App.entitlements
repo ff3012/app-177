@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Push-Benachrichtigungen (APNs). "development" ist hier richtig: beim Archivieren fuer TestFlight/App Store
+	     setzt Xcode (automatisches Signieren) den Wert selbst auf "production". -->
+	<key>aps-environment</key>
+	<string>development</string>
+</dict>
+</plist>

@@ -1,7 +1,7 @@
 'use client';
 
 import { useTransition, type ReactNode } from 'react';
-import { Capacitor } from '@capacitor/core';
+import { getNativePushPlatform } from '@/lib/push/native-platform';
 import { deleteFcmToken } from '@/app/(app)/profile/push-actions';
 import { NATIVE_PUSH_ENABLED_KEY, registerForFcmToken } from './push-notifications-toggle';
 
@@ -23,7 +23,7 @@ export function LogoutButton({ logoutAction, className, children }: LogoutButton
 
   function handleClick() {
     startTransition(async () => {
-      if (Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android') {
+      if (getNativePushPlatform()) {
         try {
           let wasEnabled = false;
           try {

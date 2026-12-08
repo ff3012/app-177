@@ -39,5 +39,6 @@ next-env.d.ts
 *.jks
 google-services.json
 *.p12
+*.p8
 *.mobileprovision
 *.cer

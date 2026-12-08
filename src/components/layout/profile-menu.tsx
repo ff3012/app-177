@@ -8,6 +8,7 @@ import { ChangePasswordForm } from './change-password-form';
 import { FeedbackForm } from './feedback-form';
 import { PushNotificationsToggle, NATIVE_PUSH_ENABLED_KEY } from './push-notifications-toggle';
 import { LogoutButton } from './logout-button';
+import { getNativePushPlatform } from '@/lib/push/native-platform';
 
 type ProfilePanel = 'password' | 'feedback' | 'switch-org' | null;
 
@@ -87,9 +88,9 @@ export function ProfileMenu({
   // den richtigen Status (an/aus) zeigt, nicht erst nach dem ersten Öffnen.
   useEffect(() => {
     if (Capacitor.isNativePlatform()) {
-      // iOS native push is explicitly out of scope (see the design spec) - only Android gets the
-      // real FCM flow, iOS keeps showing PushNotificationsToggle's existing "nicht verfügbar" text.
-      if (Capacitor.getPlatform() !== 'android') return;
+      // Android (FCM) und iOS (APNs) haben nativen Push, jede andere Hülle zeigt weiter den
+      // "nicht verfügbar"-Text des PushNotificationsToggle.
+      if (getNativePushPlatform() === null) return;
       setPushSupported(true);
       // Finding A (final-review): NICHT von PushNotifications.checkPermissions() ableiten - laut
       // dem installierten Plugin (node_modules/@capacitor/push-notifications/android/.../
@@ -301,6 +302,17 @@ export function ProfileMenu({
               </Link>
             </div>
           )}
+
+          {/* Konto-Löschung direkt in der App (Apple App Store Richtlinie 5.1.1(v)) - auf Mobile UND Desktop. */}
+          <div className="mt-4 border-t border-neutral-200 pt-3">
+            <Link
+              href="/profile/konto"
+              onClick={() => setOpen(false)}
+              className="text-sm font-medium text-neutral-600 hover:text-neutral-900"
+            >
+              Konto löschen
+            </Link>
+          </div>
 
           {/* Mobile-only, wie der News-Link oben: die app-weite <Footer/> (mit ihren eigenen
               Datenschutz-/Impressum-Links) wird in (app)/layout.tsx nur ab sm: gerendert - ohne

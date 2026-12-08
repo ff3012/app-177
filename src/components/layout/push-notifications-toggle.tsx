@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { ToggleSwitch } from '@/components/ui/toggle-switch';
+import { getNativePushPlatform } from '@/lib/push/native-platform';
 import { savePushSubscription, deletePushSubscription, saveFcmToken, deleteFcmToken } from '@/app/(app)/profile/push-actions';
 
 // Uint8Array.from(...) infers a Uint8Array<ArrayBufferLike>, which the DOM types no longer accept
@@ -115,7 +116,8 @@ export function PushNotificationsToggle({
     setError(undefined);
     setPending(true);
 
-    if (Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android') {
+    const nativePlatform = getNativePushPlatform();
+    if (nativePlatform) {
       try {
         const { PushNotifications } = await import('@capacitor/push-notifications');
         if (next) {
@@ -126,7 +128,7 @@ export function PushNotificationsToggle({
           }
           const token = await registerForFcmToken(PushNotifications);
           fcmTokenRef.current = token;
-          await saveFcmToken(token);
+          await saveFcmToken(token, nativePlatform);
           // Finding A/B: einziges Signal, das ProfileMenu beim nächsten Laden liest, um den
           // Glocken-Status zu bestimmen - ein Storage-Fehler (z. B. privater Modus) darf den
           // eigentlichen Enable-Vorgang nicht scheitern lassen, daher nur best-effort.

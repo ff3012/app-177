@@ -1,7 +1,7 @@
 import { prisma } from '@/lib/db/prisma';
 import { resolveEventAudienceUserIds } from '@/lib/push/audience';
 import { sendPushToSubscriptions } from '@/lib/push/web-push-client';
-import { sendPushToFcmTokens } from '@/lib/push/fcm-client';
+import { sendPushToNativeTokens } from '@/lib/push/native-push';
 
 export interface EventForPush {
   id: string;
@@ -40,7 +40,7 @@ export async function sendEventPushNow(event: EventForPush): Promise<{ sent: num
 
   const [webSettled, fcmSettled] = await Promise.allSettled([
     sendPushToSubscriptions(subscriptions, pushPayload),
-    sendPushToFcmTokens(fcmTokens, pushPayload),
+    sendPushToNativeTokens(fcmTokens, pushPayload),
   ]);
   if (webSettled.status === 'rejected') {
     console.error('Web-Push-Versand fehlgeschlagen:', webSettled.reason);

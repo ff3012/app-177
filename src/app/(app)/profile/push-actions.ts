@@ -37,16 +37,24 @@ export async function deletePushSubscription(endpoint: string): Promise<void> {
   await prisma.pushSubscription.deleteMany({ where: { endpoint, userId: user.id } });
 }
 
-export async function saveFcmToken(token: string): Promise<void> {
+/**
+ * Speichert das Geräte-Token der nativen App (Android: FCM-Token, iOS: roher APNs-Token). `platform` kommt vom
+ * Client (Capacitor.getPlatform()) und entscheidet nur, über welchen Dienst der Server später sendet - ein
+ * falscher Wert kann also nur die Zustellung an das eigene Gerät stören, nie fremde Daten berühren.
+ */
+export async function saveFcmToken(token: string, platform: 'ANDROID' | 'IOS' = 'ANDROID'): Promise<void> {
   const user = await requireUser();
+  if (platform !== 'ANDROID' && platform !== 'IOS') {
+    throw new Error('Unbekannte Plattform.');
+  }
   const existing = await prisma.fcmToken.findUnique({ where: { token } });
   if (existing && existing.userId !== user.id) {
     throw new Error('Dieses FCM-Token gehört bereits einem anderen Benutzer.');
   }
   await prisma.fcmToken.upsert({
     where: { token },
-    create: { userId: user.id, token },
-    update: {},
+    create: { userId: user.id, token, platform },
+    update: { platform },
   });
 }
 

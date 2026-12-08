@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Capacitor } from '@capacitor/core';
+import { getNativePushPlatform } from '@/lib/push/native-platform';
 import { toast } from 'sonner';
 import { saveFcmToken } from '@/app/(app)/profile/push-actions';
 import { NATIVE_PUSH_ENABLED_KEY } from '@/components/layout/push-notifications-toggle';
@@ -12,13 +12,14 @@ import { NATIVE_PUSH_ENABLED_KEY } from '@/components/layout/push-notifications-
  * keine System-Benachrichtigung, während sie bereits offen ist), und navigiert bei einem Tap auf
  * eine (aus dem Hintergrund/geschlossen empfangene) Benachrichtigung per Next-Router zu data.url -
  * dieselbe data.url, die News/Kalender-Push serverseitig schon für den Web-Push-Fall setzen (siehe
- * public/sw.js's notificationclick). No-op auf iOS/Web.
+ * public/sw.js's notificationclick). Android und iOS; No-op im normalen Browser.
  */
 export function NativePushListener() {
   const router = useRouter();
 
   useEffect(() => {
-    if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== 'android') return;
+    const nativePlatform = getNativePushPlatform();
+    if (!nativePlatform) return;
 
     let cancelled = false;
     let receivedHandle: { remove: () => void } | undefined;
@@ -66,7 +67,7 @@ export function NativePushListener() {
           optedIn = false;
         }
         if (!optedIn) return;
-        saveFcmToken(token.value).catch((err) => {
+        saveFcmToken(token.value, nativePlatform).catch((err) => {
           console.error('Konnte rotierten FCM-Token nicht speichern:', err);
         });
       }).then((handle) => {
