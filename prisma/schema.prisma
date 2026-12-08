@@ -203,6 +203,15 @@ model Organization {
   featuresUpdatedAt     DateTime?
   featuresUpdatedByName String?
 
+  // Dashboard V2 (Spec 2026-12-08): zwei weitere Funktionsschalter und der Inhalt des Schwarzen Bretts.
+  // bulletinBoard = Tiptap-Dokument (JSON), per zod auf eine Allowlist geprüft (lib/dashboard/bulletin-doc.ts).
+  featureBulletinBoard  Boolean   @default(false)
+  featureMonthlyDuties  Boolean   @default(false)
+  bulletinBoard         Json?
+  bulletinUpdatedAt     DateTime?
+  bulletinUpdatedByName String?
+  monthlyDuties         MonthlyDuty[]
+
   members              User[]                @relation("HomeOrganization")
   secondaryHomeMembers User[]                @relation("SecondaryHomeOrganization")
   memberships          Membership[]
@@ -234,6 +243,19 @@ model Organization {
   @@index([districtId])
   @@index([parentId])
   @@index([type])
+}
+
+/// Diensteinteilung (Dashboard V2): je Feuerwehr und Monat zwei Freitextfelder, Monat = "YYYY-MM" (Europe/Vienna).
+model MonthlyDuty {
+  id              String       @id @default(cuid())
+  organizationId  String
+  organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  month           String
+  vehicleCleaning String?      @db.VarChar(80)
+  socialEvening   String?      @db.VarChar(80)
+  updatedAt       DateTime     @updatedAt
+
+  @@unique([organizationId, month])
 }
 
 // Bezirk (z. B. "17 St. Pölten") - oberste Ebene der Hierarchie Bezirk -> Abschnitt -> Feuerwehr.

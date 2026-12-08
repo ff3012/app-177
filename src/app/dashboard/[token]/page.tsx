@@ -7,7 +7,12 @@ import { generateAppQrCodeDataUri, APP_URL } from '@/lib/dashboard/qr-code';
 import { ClockDisplay } from './clock-display';
 import { HeightFittedList } from '@/components/dashboard/height-fitted-list';
 import { FitText } from '@/components/dashboard/fit-text';
-import { MONTH_SHORT } from '@/lib/format';
+import { DashboardEventRow } from '@/components/dashboard/event-row';
+import { BulletinBoard } from '@/components/dashboard/bulletin-board';
+import { MonthlyDuties } from '@/components/dashboard/monthly-duties';
+import { parseBulletinDoc, isBulletinEmpty } from '@/lib/dashboard/bulletin-doc';
+import { getCurrentMonthlyDuty } from '@/lib/dashboard/module-store';
+import { currentMonthVienna, monthLabel as dutyMonthLabel } from '@/lib/dashboard/duty-months';
 import type { CachedFacebookPost } from '@/lib/facebook/fetch-posts';
 
 export const dynamic = 'force-dynamic';
@@ -27,17 +32,6 @@ const SECTION_WIDE_COLOR = '#f0a92c';
 // Kiosk-Rendering-Kontext (kein Session-Viewer, siehe getDashboardEvents), nicht Teil der
 // Kalender-Sichtbarkeitslogik dieses Moduls.
 const DISTRICT_WIDE_COLOR = '#5856d6';
-
-const WEEKDAY_SHORT = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
-
-function formatEventTime(startsAt: Date, endsAt: Date, allDay: boolean): { top: string; bottom: string } {
-  if (allDay) {
-    return { top: startsAt.toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' }), bottom: 'ganztags' };
-  }
-  const start = startsAt.toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' });
-  const end = endsAt.toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' });
-  return { top: start, bottom: `bis ${end}` };
-}
 
 function formatBookingDate(startsAt: Date): string {
   const now = new Date();
@@ -60,20 +54,32 @@ export default async function DashboardPage({ params }: { params: Promise<{ toke
 
   await touchDashboardTokenUsage(valid.id);
 
-  const [events, vehicleBookings, totalBookingsCount, qrCodeDataUri, organizationFull, facebookCache] = await Promise.all([
+  // "now" vorab, damit die Diensteinteilung des laufenden Monats parallel geladen werden kann (wird bei ausgeschaltetem Schalter ignoriert).
+  const now = new Date();
+  const [events, vehicleBookings, totalBookingsCount, qrCodeDataUri, organizationFull, facebookCache, currentDuty] = await Promise.all([
     getDashboardEvents(valid.organizationId),
     getDashboardVehicleBookings(valid.organizationId),
     getUpcomingVehicleBookingsCount(valid.organizationId),
     generateAppQrCodeDataUri(),
-    prisma.organization.findUnique({ where: { id: valid.organizationId }, select: { name: true, facebookPageId: true, facebookPageAccessToken: true, featureFacebook: true } }),
+    prisma.organization.findUnique({ where: { id: valid.organizationId }, select: { name: true, facebookPageId: true, facebookPageAccessToken: true, featureFacebook: true, featureBulletinBoard: true, featureMonthlyDuties: true, bulletinBoard: true, bulletinUpdatedAt: true, bulletinUpdatedByName: true } }),
     prisma.facebookPostCache.findUnique({ where: { organizationId: valid.organizationId } }),
+    getCurrentMonthlyDuty(valid.organizationId, now),
   ]);
   if (!organizationFull) {
     notFound();
   }
 
-  const now = new Date();
   const monthLabel = now.toLocaleDateString('de-AT', { month: 'long', year: 'numeric' });
+
+  // Dashboard V2: "aktiv" = Schalter an UND Inhalt vorhanden; sonst verhält sich das Modul wie "aus" (nie eine leere Karte).
+  // Ein nicht mehr zum Schema passendes Brett-Dokument blendet das Brett aus, statt den Kiosk-Bildschirm zu stören.
+  const bulletinParsed = organizationFull.featureBulletinBoard && organizationFull.bulletinBoard ? parseBulletinDoc(organizationFull.bulletinBoard) : null;
+  const bulletinDoc = bulletinParsed?.ok && !isBulletinEmpty(bulletinParsed.doc) ? bulletinParsed.doc : null;
+  const duty = organizationFull.featureMonthlyDuties ? currentDuty : null;
+  const showBulletin = bulletinDoc !== null;
+  const showDuties = Boolean(duty && (duty.vehicleCleaning || duty.socialEvening));
+  // Brett aktiv: nur die ersten 5 Termine (serverseitig gekürzt).
+  const visibleEvents = showBulletin ? events.slice(0, 5) : events;
   // Einzige Quelle für die angezeigte App-URL (Footer + QR-Karte) - APP_URL selbst kommt aus
   // qr-code.ts (process.env.AUTH_URL, mit Literal-Fallback), hier nur für die reine Anzeige
   // (ohne Protokoll/abschließenden Slash) aufbereitet.
@@ -133,53 +139,40 @@ export default async function DashboardPage({ params }: { params: Promise<{ toke
             : 'dash-md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_clamp(500px,36.5vw,760px)]'
         }`}
       >
-        {/* ---------- Spalte 1: Termine ---------- */}
+        {/* ---------- Spalte 1: Termine (+ Schwarzes Brett, Diensteinteilung) ---------- */}
         <div className="flex min-h-0 flex-col gap-4 overflow-hidden">
           <div className="flex items-baseline justify-between">
             <span className="dash-section-label font-bold uppercase tracking-[0.15em] text-[#6c6c70]">Kommende Termine</span>
             <span className="dash-secondary text-[#6c6c70]">{monthLabel}</span>
           </div>
-          {events.length === 0 ? (
+          {visibleEvents.length === 0 ? (
             <div className="rounded-xl bg-white p-5 text-[#6c6c70] shadow-sm">Keine kommenden Termine.</div>
           ) : (
-            <HeightFittedList minVisible={4} maxVisible={10}>
-              {events.map((event) => {
-                const color =
-                  event.category === 'ALLGEMEIN' && event.isDistrictWide
-                    ? DISTRICT_WIDE_COLOR
-                    : event.isSectionWide && event.category === 'ALLGEMEIN'
-                      ? SECTION_WIDE_COLOR
-                      : CATEGORY_COLOR[event.category];
-                const time = formatEventTime(event.startsAt, event.endsAt, event.allDay);
-                return (
-                  <div
-                    key={event.id}
-                    className="flex items-center gap-[22px] rounded-xl bg-white p-[19px_22px] shadow-sm"
-                    style={{ borderLeft: `5px solid ${color}` }}
-                  >
-                    <div className="w-[74px] flex-none text-center">
-                      <div className="text-[40px] font-bold leading-none" style={{ fontFamily: "'Barlow Condensed', sans-serif" }}>
-                        {String(event.startsAt.getDate()).padStart(2, '0')}
-                      </div>
-                      <div className="dash-section-label mt-1 font-semibold uppercase tracking-[0.09em] text-[#6c6c70]">
-                        {WEEKDAY_SHORT[event.startsAt.getDay()]}
-                      </div>
-                      <div className="dash-section-label font-semibold uppercase tracking-[0.09em] text-[#1c1c1e]">
-                        {MONTH_SHORT[event.startsAt.getMonth()]}
-                      </div>
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="dash-event-title mb-1.5 font-semibold">{event.title}</div>
-                      {event.location && <div className="dash-secondary text-[#6c6c70]">{event.location}</div>}
-                    </div>
-                    <div className="flex-none text-right">
-                      <div className="dash-table-cell font-semibold leading-none">{time.top}</div>
-                      <div className="dash-secondary mt-2 leading-none text-[#6c6c70]">{time.bottom}</div>
-                    </div>
-                  </div>
-                );
-              })}
-            </HeightFittedList>
+            // Brett aktiv: Termine nur so hoch wie nötig (schrumpfbar, damit das Brett seine Mindesthöhe behält);
+            // sonst füllen sie die Spalte (bzw. den Rest über der Diensteinteilung).
+            <div className={`flex min-h-0 flex-col ${showBulletin ? 'flex-[0_1_auto]' : 'flex-1'}`}>
+              <HeightFittedList
+                minVisible={showBulletin ? 3 : 4}
+                maxVisible={showBulletin ? 5 : 10}
+                gap="clamp(6px, 0.42vw, 12px)"
+              >
+                {visibleEvents.map((event) => {
+                  const color =
+                    event.category === 'ALLGEMEIN' && event.isDistrictWide
+                      ? DISTRICT_WIDE_COLOR
+                      : event.isSectionWide && event.category === 'ALLGEMEIN'
+                        ? SECTION_WIDE_COLOR
+                        : CATEGORY_COLOR[event.category];
+                  return <DashboardEventRow key={event.id} event={event} color={color} />;
+                })}
+              </HeightFittedList>
+            </div>
+          )}
+          {showBulletin && (
+            <BulletinBoard doc={bulletinDoc} updatedAt={organizationFull.bulletinUpdatedAt} updatedByName={organizationFull.bulletinUpdatedByName} />
+          )}
+          {showDuties && duty && (
+            <MonthlyDuties monthLabel={dutyMonthLabel(currentMonthVienna(now))} vehicleCleaning={duty.vehicleCleaning} socialEvening={duty.socialEvening} />
           )}
         </div>
 

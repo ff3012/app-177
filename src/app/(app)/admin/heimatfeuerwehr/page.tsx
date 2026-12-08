@@ -46,6 +46,9 @@ import { CopyLinkButton } from '@/components/ui/copy-link-button';
 import { createDashboardToken, setTokenExpiry, revokeToken, setFacebookConfig } from './dashboard-token-actions';
 import { DashboardTokenExpiryForm } from './dashboard-token-expiry-form';
 import { DashboardFacebookConfigForm } from './dashboard-facebook-config-form';
+import { MonthlyDutiesForm } from './monthly-duties-form';
+import { BulletinBoardEditor } from './bulletin-board-editor';
+import { getMonthlyDutiesForAdmin } from '@/lib/dashboard/module-store';
 
 function toDateInputValue(date: Date | null): string {
   return date ? date.toISOString().slice(0, 10) : '';
@@ -225,6 +228,11 @@ export default async function HeimatfeuerwehrVerwaltungPage({
         featureFacebook: true,
         featuresUpdatedAt: true,
         featuresUpdatedByName: true,
+        featureBulletinBoard: true,
+        featureMonthlyDuties: true,
+        bulletinBoard: true,
+        bulletinUpdatedAt: true,
+        bulletinUpdatedByName: true,
         icsImportUrl: true,
         icsImportLastSyncAt: true,
         icsImportLastSyncError: true,
@@ -247,6 +255,12 @@ export default async function HeimatfeuerwehrVerwaltungPage({
   }
   const reportTypeSettings = await getReportTypeSettings(selectedOrgId);
   const notificationFormSettings = await getNotificationFormSettings(selectedOrgId);
+  const monthlyDuties = selectedOrgFull.featureMonthlyDuties ? await getMonthlyDutiesForAdmin(selectedOrgId) : [];
+
+  const bulletinUpdatedLabel =
+    selectedOrgFull.bulletinUpdatedAt && selectedOrgFull.bulletinUpdatedByName
+      ? `Zuletzt geändert ${selectedOrgFull.bulletinUpdatedAt.toLocaleDateString('de-AT', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Vienna' })} durch ${selectedOrgFull.bulletinUpdatedByName}`
+      : null;
 
   // Eigene, von der Atemschutz-Query oben unabhängige Abfrage: ALLE (nicht nur Atemschutzgeräteträger-)
   // Mitglieder dieser einen Feuerwehr, geteilt von den beiden E-Mail-Chip-Picker-Karten unten
@@ -298,6 +312,8 @@ export default async function HeimatfeuerwehrVerwaltungPage({
         organizationId={selectedOrgId}
         featureAtemschutz={selectedOrgFull.featureAtemschutz}
         featureFacebook={selectedOrgFull.featureFacebook}
+        featureBulletinBoard={selectedOrgFull.featureBulletinBoard}
+        featureMonthlyDuties={selectedOrgFull.featureMonthlyDuties}
         membersErfasstCount={members.length}
         featuresUpdatedAt={selectedOrgFull.featuresUpdatedAt}
         featuresUpdatedByName={selectedOrgFull.featuresUpdatedByName}
@@ -305,6 +321,21 @@ export default async function HeimatfeuerwehrVerwaltungPage({
         hasFacebookToken={Boolean(selectedOrgFull.facebookPageId && selectedOrgFull.facebookPageAccessToken)}
         facebookLastFetchAt={selectedOrgFull.facebookLastFetchAt}
         facebookLastFetchError={selectedOrgFull.facebookLastFetchError}
+        bulletinSlot={
+          selectedOrgFull.featureBulletinBoard ? (
+            <BulletinBoardEditor
+              key={selectedOrgId}
+              organizationId={selectedOrgId}
+              initialDoc={selectedOrgFull.bulletinBoard}
+              updatedLabel={bulletinUpdatedLabel}
+            />
+          ) : undefined
+        }
+        dutiesSlot={
+          selectedOrgFull.featureMonthlyDuties ? (
+            <MonthlyDutiesForm key={selectedOrgId} organizationId={selectedOrgId} months={monthlyDuties} />
+          ) : undefined
+        }
       />
 
       <div className="rounded-lg bg-surface p-4 shadow-card">

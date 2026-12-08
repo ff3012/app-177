@@ -14,11 +14,12 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import type { OrganizationFeatureKey } from '@/lib/heimatfeuerwehr/features';
 import { setOrganizationFeature } from './actions';
 
 interface FeatureToggleRowProps {
   organizationId: string;
-  feature: 'ATEMSCHUTZ' | 'FACEBOOK';
+  feature: OrganizationFeatureKey;
   title: string;
   description: string;
   enabled: boolean;

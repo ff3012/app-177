@@ -190,3 +190,78 @@ mockup), not derived from scratch — the spec at
 
 
 - **Einbettung in Infoscreen-Anbieter (iFrame), Stand 2026-11-27: BlaulichtSMS und LEA (`infoscreen-lea.feuerwehr.gv.at`, "Externe Seite")** - jeder neue Anbieter braucht seinen Host in `DASHBOARD_FRAME_ANCESTORS`. Ursprünglicher Eintrag zu BlaulichtSMS: `next.config.mjs` sperrt jede Seite gegen Einbettung (`X-Frame-Options: DENY` + `frame-ancestors 'none'`), nur `/dashboard/...` ist ausgenommen: dort fehlt `X-Frame-Options` bewusst (es würde `frame-ancestors` aushebeln) und `frame-ancestors` erlaubt `'self'`, `blaulichtsms.net` und `*.blaulichtsms.net`. Ohne diese Ausnahme zeigt die "HTML/iFrame-Integration" von BlaulichtSMS nur "refused to connect" (so geschehen 2026-11-17, auf DEV und PROD bestätigt behoben). Zeigt ein anderes Fremdsystem dasselbe Fehlerbild, steht die fehlende Domain in der Browserkonsole ("Refused to frame … frame-ancestors"); sie wird in `DASHBOARD_FRAME_ANCESTORS` ergänzt.
+
+
+### Dashboard V2 (2026-12-08): Schwarzes Brett, Diensteinteilung, kompakte Termine
+
+Zwei je Feuerwehr schaltbare Module für die **linke Spalte** (Spalte 1) von `/dashboard/[token]`, gepflegt in
+`/admin/heimatfeuerwehr` (Verwaltungsseite siehe `src/app/(app)/meine-feuerwehr/CLAUDE.md`, "Funktionsschalter"), dazu kompaktere
+Termin-Zeilen. Spec: `docs/superpowers/specs/2026-12-08-dashboard-v2-schwarzes-brett-diensteinteilung-design.md`, Plan:
+`docs/superpowers/plans/2026-12-08-dashboard-v2.md`. Mockup-Quelle: Claude-Design-Projekt
+`cabb2cb1-85d4-4829-a3a4-eb667d733949` (nur das Dashboard-Mockup wurde ausgelesen; das Verwaltungs-Mockup lag nicht vor, die
+Verwaltungsoberfläche folgt dem Brief und dem bestehenden `FeatureToggleRow`-Muster).
+
+- **Module und Schalter**: `Organization.featureBulletinBoard`/`featureMonthlyDuties` (beide Default `false`), Inhalte in
+  `Organization.bulletinBoard` (Json, Tiptap-Dokument) + `bulletinUpdatedAt`/`bulletinUpdatedByName` (Namens-Snapshot statt
+  Fremdschlüssel, wie `featuresUpdatedByName`) und der neuen Tabelle `MonthlyDuty` (`organizationId` + `month` "YYYY-MM"
+  unique, `vehicleCleaning`/`socialEvening` je `VarChar(80)`, Cascade). Modellname ist `Organization` (nicht `FireDepartment`
+  wie im Brief). Abschalten ändert **nur das Flag**, Brett-Text und Monatseinträge bleiben gespeichert und erscheinen beim
+  Wiedereinschalten unverändert.
+- **"Aktiv" = Schalter an UND Inhalt vorhanden** (Brett: Text nach trim, Diensteinteilung: mindestens ein Feld des aktuellen
+  Monats). Sonst verhält sich das Modul wie "aus" - nie eine leere Karte. Die Seite (`page.tsx`, Server Component) liest beides
+  im `select` der ohnehin geladenen `organizationFull`-Abfrage (`getCurrentMonthlyDuty` nur bei an-geschaltetem Schalter), es gibt
+  keine Server Action auf der Dashboard-Route.
+- **Drei Layout-Fälle** (Spalte 1, "Kommende Termine" oben):
+
+  | Aktiv | Kommende Termine | Darunter |
+  |---|---|---|
+  | keins | `HeightFittedList` min 4 / max 10, füllen die Spalte (unverändert zu vorher) | nichts |
+  | nur Diensteinteilung | min 4 / max 10, füllen den Rest | Diensteinteilung in eigener Höhe |
+  | Schwarzes Brett (mit/ohne Diensteinteilung) | **max. 5** (min 3) | Brett nimmt die Resthöhe, dann Diensteinteilung |
+
+  `getDashboardEvents` bleibt unverändert (liefert bis 10); bei aktivem Brett kürzt `page.tsx` die Liste **serverseitig** auf die
+  ersten 5 (`events.slice(0, 5)`), die Ausgabe der Seite enthält dann nur 5 Termine. **Schrumpf-Mechanik im Brett-Fall** (für
+  kleine Auflösungen wie 1366×768): der Termin-Wrapper hat `flex-[0_1_auto]` (statt `flex-1`), die `HeightFittedList` darin misst
+  weiter und gibt bei Platzmangel Zeilen ab (bis min 3); das Brett-Wurzel-div hat `min-h-0` und trägt die Mindesthöhe selbst (`minHeight: calc(clamp(110px, 12vh, 260px) + 56px)`, Kopfzeile + Abstand + Karte; die Karte hat ebenfalls `min-h-0` und eigene `minHeight`). Ohne `min-h-0` schrumpfte das
+  Wurzel-div nie unter die volle Texthöhe, die Karte schnitte langen Text nicht selbst ab (Verlauf wirkungslos) und das spaltenweite `overflow-hidden` kappte das Brett hart. So verlieren die Termine
+  Zeilen, statt dass das Brett auf null schrumpft. Das ist ein Entwurf und noch nicht auf einem echten Bildschirm bestätigt (s. u.).
+- **Brett-Dokument und Sicherheit (öffentliche Seite)**: gespeichert wird Tiptap-JSON. `src/lib/dashboard/bulletin-doc.ts`
+  (`parseBulletinDoc`) validiert es mit einer zod-Allowlist: nur `doc`, `paragraph`, `heading` (nur `level: 3`), `bulletList`,
+  `listItem`, `text` mit den Marks `bold`/`italic`; alles andere ist ein Fehler, unbekannte Schlüssel entfernt zod. Zusätzlich
+  eine Größenbremse (20 000 Zeichen JSON) vor der Validierung und die Grenze **600 Zeichen** über `countBulletinChars`
+  (zählt alle Textknoten ohne Formatierung/Trenner, Unicode-Zeichen statt UTF-16-Einheiten) - dieselbe Funktion nutzen Editor
+  und Server, damit die Zähler nie auseinanderlaufen. `isBulletinEmpty` = kein Text nach trim. **Angezeigt wird über
+  `src/lib/dashboard/bulletin-render.tsx` (`renderBulletinDoc`)**, einen eigenen kleinen Renderer, der das Dokument in React-
+  Elemente (`h3`, `p`, `ul`, `li`, `strong`, `em`) übersetzt: **kein HTML-String, kein `dangerouslySetInnerHTML`, kein
+  `generateHTML` und kein `sanitize-html`** (abweichend vom Brief, der beides vorsah; zwei Abhängigkeiten weniger, und die
+  Abnahme "keine verbotenen Elemente im Dashboard-HTML" gilt dadurch konstruktiv). Unbekannte Knoten und Marks werden vom
+  Renderer ignoriert (zweite Schutzschicht, falls ein Altbestand je vom Schema abweicht), leere Absätze/Überschriften erzeugen
+  kein Element. Passt ein gespeichertes Dokument nicht mehr zum Schema (`parseBulletinDoc` schlägt fehl) oder ist leer, wird das
+  Brett **ausgeblendet**, statt den Kiosk-Bildschirm zu stören. `BulletinBoard` (`components/dashboard/bulletin-board.tsx`) gibt
+  die Klassen je Element mit: Karte `#1c1c1e`, Radius 12px, Padding `clamp(16px, 1.25vw, 30px)`, `overflow-hidden`, unten 36px
+  Verlauf in Kartenfarbe, kein Scrollen; Kopfzeile "Schwarzes Brett" links, "geändert TT.MM. · {Name}" rechts (Datum in
+  `Europe/Vienna`). Schriftgrößen über neue `.dash-brett-heading`/`.dash-brett-text`/`.dash-duty-value` in `globals.css`.
+- **Diensteinteilung**: `MonthlyDuties` (`components/dashboard/monthly-duties.tsx`) zeigt je befülltem Feld eine weiße Kachel mit
+  4px-Linie oben ("Fahrzeugreinigung", "Kameradschaftsabend"), Inhalt höchstens 2 Zeilen (`line-clamp-2`); ein leeres Feld
+  lässt seine Kachel entfallen (die andere nimmt die volle Breite), beide leer = der Block entfällt. **Monat**:
+  `currentMonthVienna()` (`src/lib/dashboard/duty-months.ts`) bestimmt "YYYY-MM" per `Intl` mit explizitem `Europe/Vienna`,
+  unabhängig von der Prozess-Zeitzone; der 5-Minuten-Reload des Dashboards erledigt den Monatswechsel (keine eigene Logik dafür).
+  Das Bearbeitungsfenster in der Verwaltung ist aktueller Monat + 2 Folgemonate (`allowedDutyMonths`), Monatsnamen
+  österreichisch ("Jänner", `monthLabel`). Die Speicher-/Lese-Logik (`saveBulletinBoardAs`, `saveMonthlyDutyAs`,
+  `getMonthlyDutiesForAdmin`, `getCurrentMonthlyDuty`) liegt in `src/lib/dashboard/module-store.ts`.
+- **Kompakte Termin-Zeile** (`components/dashboard/event-row.tsx`, `DashboardEventRow`): gilt in **allen** drei Fällen und für
+  alle Feuerwehren (auch wenn beide Module aus sind: gleiches Layout, aber kleinere Zeilen, in die mehr Termine passen).
+  Padding `clamp(8px, 0.6vw, 16px) clamp(14px, 0.95vw, 24px)`, Zeilenabstand `clamp(6px, 0.42vw, 12px)` (als neue Prop `gap` der
+  `HeightFittedList`, Default `11px`; der Messalgorithmus liest den Wert weiterhin aus dem Computed Style), Titel und Ort
+  einzeilig mit Ellipse (`.dash-event-title`/`.dash-event-sub`/`.dash-event-time`), Farbstreifen 5px nach Kategorie/Ebene wie
+  bisher. **Der Datumsblock bleibt bewusst unverändert** (Tag 40px, Wochentag, Monatskürzel, Breite 74px; Entscheidung des
+  Nutzers) und weicht damit vom Mockup ab, das dort nur Tag + Wochentag zeigt. Folge: der dreizeilige Datumsblock bestimmt die
+  Zeilenhöhe, die Zeile ist weniger kompakt als im Mockup. Sollten auf DEV zu wenige Termine passen oder das Brett zu klein
+  werden, ist das der erste Stellhebel.
+- **Verifikationsstand (2026-12-08)**: lokal nur `tsc`, Build, Unit- und DB-Tests (Allowlist/Zählung/Renderer, Monatslogik,
+  `module-store`/`features`); Seiten-HTML wurde serverseitig geprüft. **Nicht lokal prüfbar** (das Browser-Werkzeug hydratisiert
+  React nicht, siehe Verwaltung-Abschnitt): Bedienung des Tiptap-Editors, Schalter-Dialoge, Chip-Rückfragen der Monatsfelder und
+  das Layout bei den vier Auflösungen 1366×768, 1920×1080, 2560×1440 und 3840×2160 in den drei Fällen (Mindesthöhe des Bretts,
+  Zeilenabgabe der Termine, kein Scrollbalken, keine Schrift unter 14px). Diese Prüfung ist **auf DEV** nachzuholen, bevor das
+  auf PROD geht. Rollout: eine additive Migration (`20261208150000_dashboard_v2_module`), keine neue Umgebungsvariable, keine
+  Cron-/Compose-Änderung; nach dem Deploy sind beide Module aus, bis ein Admin sie einschaltet.

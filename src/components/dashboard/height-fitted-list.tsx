@@ -9,6 +9,8 @@ interface HeightFittedListProps {
   maxVisible: number;
   /** Ein bereits fertig gerendertes Element pro Eintrag, in Anzeige-Reihenfolge. */
   children: React.ReactNode[];
+  /** Abstand zwischen den Einträgen (CSS-Länge); der Messalgorithmus liest ihn aus dem Computed Style. */
+  gap?: string;
 }
 
 /**
@@ -24,7 +26,7 @@ interface HeightFittedListProps {
  * der Fenstergröße verändert wird (Auflösung ändert sich nur zwischen den harten 5-Minuten-Reloads, siehe
  * Design-Spec §8), ist das kein praktisches Problem - ein Reload rendert wieder alle Kinder neu.
  */
-export function HeightFittedList({ minVisible, maxVisible, children }: HeightFittedListProps) {
+export function HeightFittedList({ minVisible, maxVisible, gap = '11px', children }: HeightFittedListProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const total = Math.min(children.length, maxVisible);
   const [visibleCount, setVisibleCount] = useState(total);
@@ -36,8 +38,8 @@ export function HeightFittedList({ minVisible, maxVisible, children }: HeightFit
     function measure() {
       if (!container) return;
       const available = container.clientHeight;
-      // Der Container hat gap-[11px] zwischen den Flex-Kindern - ohne den Gap in die Summe
-      // einzurechnen, würde cumulative den tatsächlich verbrauchten Platz um 11px × (n-1)
+      // Der Container hat den gesetzten gap zwischen den Flex-Kindern - ohne den Gap in die Summe
+      // einzurechnen, würde cumulative den tatsächlich verbrauchten Platz um gap × (n-1)
       // unterschätzen und ein Element durchlassen, das eigentlich nicht mehr passt (vom
       // Container-eigenen overflow-hidden dann lautlos abgeschnitten). Gap wird aus dem
       // computed style gelesen statt hardcodiert, damit ein künftiger className-Wechsel hier
@@ -66,7 +68,7 @@ export function HeightFittedList({ minVisible, maxVisible, children }: HeightFit
   }, [minVisible, total]);
 
   return (
-    <div ref={containerRef} className="flex min-h-0 flex-1 flex-col gap-[11px] overflow-hidden">
+    <div ref={containerRef} className="flex min-h-0 flex-1 flex-col overflow-hidden" style={{ gap }}>
       {children.slice(0, visibleCount)}
     </div>
   );

@@ -1,9 +1,15 @@
+import type { ReactNode } from 'react';
 import { FeatureToggleRow } from './feature-toggle-row';
 
 interface FunktionenCardProps {
   organizationId: string;
   featureAtemschutz: boolean;
   featureFacebook: boolean;
+  featureBulletinBoard: boolean;
+  featureMonthlyDuties: boolean;
+  /** Bearbeitungsbereich direkt unter der Zeile; wird nur gerendert, wenn das Modul an ist. */
+  bulletinSlot?: ReactNode;
+  dutiesSlot?: ReactNode;
   membersErfasstCount: number;
   featuresUpdatedAt: Date | null;
   featuresUpdatedByName: string | null;
@@ -22,6 +28,10 @@ export function FunktionenCard({
   organizationId,
   featureAtemschutz,
   featureFacebook,
+  featureBulletinBoard,
+  featureMonthlyDuties,
+  bulletinSlot,
+  dutiesSlot,
   membersErfasstCount,
   featuresUpdatedAt,
   featuresUpdatedByName,
@@ -83,6 +93,32 @@ export function FunktionenCard({
         confirmDescription="Das Facebook-Widget verschwindet vom Dashboard im Feuerwehrhaus. Zugangsdaten bleiben gespeichert."
         confirmNote="Der Zugriffstoken bleibt hinterlegt und muss beim Wiedereinschalten nicht neu eingegeben werden."
       />
+
+      <FeatureToggleRow
+        organizationId={organizationId}
+        feature="BULLETIN_BOARD"
+        title="Schwarzes Brett Dashboard"
+        description="Blendet einen kurzen Text (max. 600 Zeichen) für die Mannschaft auf dem Dashboard im Feuerwehrhaus ein."
+        enabled={featureBulletinBoard}
+        meta={updatedMeta}
+        confirmTitle="Schwarzes Brett abschalten?"
+        confirmDescription="Das Schwarze Brett verschwindet vom Dashboard im Feuerwehrhaus. Der Text bleibt gespeichert."
+        confirmNote="Der Text bleibt erhalten und erscheint unverändert, sobald das Modul wieder aktiviert wird."
+      />
+      {featureBulletinBoard && bulletinSlot && <div className="px-6 pb-5">{bulletinSlot}</div>}
+
+      <FeatureToggleRow
+        organizationId={organizationId}
+        feature="MONTHLY_DUTIES"
+        title="Diensteinteilung Dashboard"
+        description="Zeigt auf dem Dashboard, wer im laufenden Monat für Fahrzeugreinigung und Kameradschaftsabend verantwortlich ist."
+        enabled={featureMonthlyDuties}
+        meta={updatedMeta}
+        confirmTitle="Diensteinteilung abschalten?"
+        confirmDescription="Die Diensteinteilung verschwindet vom Dashboard im Feuerwehrhaus. Die Monatseinträge bleiben gespeichert."
+        confirmNote="Alle Monatseinträge bleiben erhalten und erscheinen unverändert, sobald das Modul wieder aktiviert wird."
+      />
+      {featureMonthlyDuties && dutiesSlot && <div className="px-6 pb-5">{dutiesSlot}</div>}
     </div>
   );
 }

@@ -718,6 +718,28 @@ it instead of showing an empty/unused section to its members. Full design ration
   the sibling non-worktree checkout was squatting on port 3000 from an earlier session, serving the main
   checkout instead of this worktree — it was killed and restarted from the correct worktree directory before
   any of the above checks were meaningful.
+- **Zwei weitere Schalter für das Dashboard (2026-12-08, Dashboard V2)**: `featureBulletinBoard` ("Schwarzes Brett Dashboard") und
+  `featureMonthlyDuties` ("Diensteinteilung Dashboard"), beide Default `false`, als zwei zusätzliche `FeatureToggleRow` in
+  `FunktionenCard` unter "Facebook-Integration Dashboard" (`OrganizationFeatureKey` um `BULLETIN_BOARD | MONTHLY_DUTIES`
+  erweitert). Die Logik liegt in `lib/heimatfeuerwehr/features.ts` (`setOrganizationFeatureAs(user, organizationId, feature,
+  enabled)`, testbar ohne Sitzung, prüft `canManageHeimatfeuerwehrFor`; die Server Action `setOrganizationFeature` in
+  `admin/heimatfeuerwehr/actions.ts` ist ein dünner Wrapper mit `requireUser()` und `revalidatePath`); sie führt wie bei den
+  anderen Schaltern `featuresUpdatedAt/ByName` mit, `getOrganizationFeatures()` liefert zusätzlich `bulletinBoard`/`monthlyDuties`.
+  Ein→Aus fragt per `AlertDialog` nach, Abschalten ändert nur das Flag (Inhalte bleiben gespeichert). Die Bearbeitungsbereiche
+  (`BulletinBoardEditor`, `MonthlyDutiesForm`) hängen als Slots `bulletinSlot`/`dutiesSlot` direkt unter der jeweiligen Zeile in
+  `FunktionenCard` und werden nur gerendert, wenn das Modul an ist (`page.tsx` füllt sie, `key={selectedOrgId}`). Die Anzeige auf
+  dem Dashboard ist in `src/app/dashboard/CLAUDE.md` ("Dashboard V2") beschrieben.
+- **Speichern der Dashboard-Module** über `lib/dashboard/module-store.ts`: `saveBulletinBoardAs` und `saveMonthlyDutyAs` (je mit
+  `canManageHeimatfeuerwehrFor`, serverseitiger Neuvalidierung unabhängig vom UI; Server Actions `saveBulletinBoard`/
+  `saveMonthlyDuty` in `actions.ts` sind wieder dünne Wrapper). Brett: Schema-Prüfung (`bulletin-doc.ts`), 600 Zeichen,
+  ein Dokument ohne Text oder `null` leert das Brett; der Editor (Tiptap, `immediatelyRender: false`) speichert nur per Button
+  (**kein Autosave**: die Anzeige ist öffentlich, halbfertige Sätze sollen nicht erscheinen), Einfügen aus Word/Web wird über
+  `bulletin-paste.ts` vorbereitet, und `beforeunload` fängt bei ungespeicherten Änderungen **nur Tab-Schließen/Neuladen** ab, **nicht
+  die Navigation innerhalb der App**. Diensteinteilung: nur aktueller Monat + 2 Folgemonate (der Server prüft das gegen
+  `allowedDutyMonths`, sonst Fehler), je Feld höchstens 80 Zeichen, getrimmt, leer = `null`, Upsert auf `[organizationId, month]`;
+  die Monats-Chips fragen bei ungespeicherten Änderungen per `window.confirm` nach. Beide Bereiche tragen den Hinweis, dass der
+  Inhalt öffentlich im Feuerwehrhaus steht (keine Telefonnummern/Gesundheitsdaten). Editor-Bedienung und Schalter-Dialoge sind lokal
+  nicht klickgetestet (fehlende Hydration im Browser-Werkzeug), das ist auf DEV zu prüfen.
 
 ### Tätigkeitsbericht / Übungsbericht ("Berichte")
 

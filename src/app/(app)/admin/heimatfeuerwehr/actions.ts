@@ -10,7 +10,7 @@ import { vehicleSchema, parseVehicleFormData } from '@/lib/validation/vehicle.sc
 import { atemschutzSchema, parseAtemschutzFormData } from '@/lib/validation/atemschutz.schema';
 import { syncIcsCalendarForOrganization } from '@/lib/calendar/ics-import';
 import { verifyServiceAccountCredentials } from '@/lib/calendar/google-calendar-push';
-import { getOrganizationFeatures } from '@/lib/heimatfeuerwehr/features';
+import { getOrganizationFeatures, setOrganizationFeatureAs, type OrganizationFeatureKey } from '@/lib/heimatfeuerwehr/features';
 import { ALLOWED_WAPPEN_MIME_TYPES } from '@/lib/organizations/wappen';
 import { reportPdfStorageKey } from '@/lib/heimatfeuerwehr/report-pdf';
 import { deleteReportPdf } from '@/lib/storage/report-pdf-s3';
@@ -21,6 +21,7 @@ import {
   saveNotificationFormEnabled,
   saveNotificationFormRecipients,
 } from '@/lib/heimatfeuerwehr/notification-form-settings';
+import { saveBulletinBoardAs, saveMonthlyDutyAs } from '@/lib/dashboard/module-store';
 
 export interface VehicleFormState {
   error?: string;
@@ -587,30 +588,12 @@ export interface FeatureToggleState {
  * Switches. */
 export async function setOrganizationFeature(
   organizationId: string,
-  feature: 'ATEMSCHUTZ' | 'FACEBOOK',
+  feature: OrganizationFeatureKey,
   enabled: boolean,
 ): Promise<FeatureToggleState> {
   const user = await requireUser();
-  assertPermission(canManageHeimatfeuerwehrFor(user, organizationId));
-
-  if (feature === 'FACEBOOK' && enabled) {
-    const org = await prisma.organization.findUnique({
-      where: { id: organizationId },
-      select: { facebookPageId: true, facebookPageAccessToken: true },
-    });
-    if (!org?.facebookPageId || !org.facebookPageAccessToken) {
-      return { error: 'Ohne hinterlegtes Zugangstoken kann Facebook nicht aktiviert werden.' };
-    }
-  }
-
-  await prisma.organization.update({
-    where: { id: organizationId },
-    data: {
-      ...(feature === 'ATEMSCHUTZ' ? { featureAtemschutz: enabled } : { featureFacebook: enabled }),
-      featuresUpdatedAt: new Date(),
-      featuresUpdatedByName: user.name,
-    },
-  });
+  const result = await setOrganizationFeatureAs(user, organizationId, feature, enabled);
+  if (result.error) return { error: result.error };
 
   revalidatePath('/admin/heimatfeuerwehr');
   revalidatePath('/meine-feuerwehr');
@@ -778,4 +761,30 @@ export async function setDrinkProducts(
 
   revalidatePath('/admin/heimatfeuerwehr');
   return { success: true };
+}
+
+export interface DashboardModuleState {
+  error?: string;
+}
+
+/** Schwarzes Brett speichern (doc = null leert es). Recht und Inhalt werden hier serverseitig neu geprüft. */
+export async function saveBulletinBoard(organizationId: string, doc: unknown): Promise<DashboardModuleState> {
+  const user = await requireUser();
+  const result = await saveBulletinBoardAs(user, organizationId, doc);
+  if (result.error) return { error: result.error };
+  revalidatePath('/admin/heimatfeuerwehr');
+  return {};
+}
+
+export async function saveMonthlyDuty(
+  organizationId: string,
+  month: string,
+  vehicleCleaning: string,
+  socialEvening: string,
+): Promise<DashboardModuleState> {
+  const user = await requireUser();
+  const result = await saveMonthlyDutyAs(user, { organizationId, month, vehicleCleaning, socialEvening });
+  if (result.error) return { error: result.error };
+  revalidatePath('/admin/heimatfeuerwehr');
+  return {};
 }

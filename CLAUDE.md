@@ -142,6 +142,10 @@ full SDKs over a thin `fetch` call) · `qrcode` for server-side dashboard/token 
 `sharp` for compositing the WASTL district-status overlay GIFs onto the basemap (see "WASTL proxy" under
 Dashboard Feuerwehrhaus below) · `cmdk` (via shadcn's `command` component) for the "Admin für"
 searchable multi-select in `UserFormSheet` (see Benutzerverwaltung-Brief.md under Verwaltung below) ·
+`@tiptap/react` + `@tiptap/starter-kit` (+ `@tiptap/pm`) for the editor of the Schwarzes Brett in
+`/admin/heimatfeuerwehr` (only bold, italic, heading h3, bullet list; the dashboard displays it through its own React
+renderer, `src/lib/dashboard/bulletin-render.tsx`, not through Tiptap's HTML output - see "Dashboard V2" in
+`src/app/dashboard/CLAUDE.md`) ·
 `node-ical` for parsing external .ics feeds for the Kalender module's read-only import sync (see
 "Externer ICS-Kalenderimport" below - `ical-generator`, listed above, is output-only and unrelated) ·
 `google-auth-library` for the Google-Calendar-Rückschreiben write side (see "Google-Kalender-
