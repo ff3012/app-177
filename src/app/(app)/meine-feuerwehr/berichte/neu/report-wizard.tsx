@@ -397,7 +397,11 @@ export function ReportWizard({
           <div className="rounded-xl bg-white p-4 shadow-sm">
             <label className="mb-2 block text-[13px] font-medium text-[#1c1c1e]">Zeitraum</label>
             <div className="grid grid-cols-2 gap-3">
-              <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="rounded-lg border border-neutral-300 px-3 py-2 text-sm" />
+              <input type="date" value={startDate} onChange={(e) => {
+                // Ende folgt dem Startdatum (Berichte sind meist eintägig); Endedatum bleibt danach frei änderbar.
+                setStartDate(e.target.value);
+                if (e.target.value) setEndDate(e.target.value);
+              }} className="rounded-lg border border-neutral-300 px-3 py-2 text-sm" />
               <input type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} className="rounded-lg border border-neutral-300 px-3 py-2 text-sm" />
               <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="rounded-lg border border-neutral-300 px-3 py-2 text-sm" />
               <input type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} className="rounded-lg border border-neutral-300 px-3 py-2 text-sm" />
