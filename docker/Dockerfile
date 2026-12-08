@@ -1,18 +1,21 @@
 # syntax=docker/dockerfile:1
-FROM node:20-alpine AS deps
+# Node.js-Hauptversion für alle drei Stufen an EINER Stelle. Node 20 hat seit 2026-04-30 keine Sicherheitsupdates mehr;
+# Node 24 ist LTS bis April 2028 (Node 22 nur bis April 2027). Wechsel: nur diese Zahl ändern, auf DEV testen.
+ARG NODE_VERSION=24
+FROM node:${NODE_VERSION}-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json* ./
 COPY prisma ./prisma
 RUN npm ci
 
-FROM node:20-alpine AS builder
+FROM node:${NODE_VERSION}-alpine AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN npx prisma generate
 RUN npm run build
 
-FROM node:20-alpine AS runner
+FROM node:${NODE_VERSION}-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 # Alpine's base image doesn't ship the IANA timezone database; without it, TZ=Europe/Vienna

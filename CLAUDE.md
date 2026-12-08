@@ -81,6 +81,11 @@ docker compose -f docker/docker-compose.yml --env-file .env up -d --build
 migrations never need to be triggered manually in production. See `docker/README.md` for full setup
 (env vars, Caddy domain, Mailjet sender verification, backups via `docker/backup.sh`).
 
+**Node.js version**: the image's Node major lives in one place, `ARG NODE_VERSION` at the top of `docker/Dockerfile`
+(all three stages use it); `.nvmrc` carries the same number for local development. Moved from 20 to 24 on 2026-11-27
+because Node 20 reached end of life on 2026-04-30 (Node 22 would only be supported until 2027-04-30). Switching again:
+change that one number and test on DEV first — native modules (`sharp`, the Prisma engines) are the usual breakage point.
+
 `prisma` and `tsx` are regular `dependencies` (not devDependencies) — the production image needs both at
 runtime (`migrate deploy` and one-off `db seed` calls against the running container), and the Docker build
 copies the **full** `node_modules` into the runner stage rather than cherry-picking subfolders, because
@@ -465,11 +470,6 @@ wird nur `/offline-kalender` selbst aus dem Cache bedient, alle anderen Adressen
 (`CACHE_NAME` auf v4, Test: `src/lib/service-worker-fallback.test.ts`). Die Android-`versionCode` muss für jedes
 neue Play-Bundle erhöht werden (`android/app/build.gradle`).
 
-fixed-width mockups (1160px desktop, 390px mobile) and zero `@media` queries, so none of its markup is
-reusable — only the color/type language transfers. Its mobile section specifically has no
-`env(safe-area-inset-*)` handling anywhere and no `position:fixed` on the bottom tab bar (it only *looks*
-fixed inside the mockup's static fake-phone frame), and its News module has no mobile layout for the admin
-composer at all (only a "Nachricht senden" trigger button, no destination screen) — adopting the mockup's
 **iOS-App (App Store, Capacitor, 2026-12-08)**: `ios/` ist ein fertig vorbereitetes Xcode-Projekt, das auf einem Mac nur noch gebaut und hochgeladen
 werden muss - Schritt-für-Schritt-Anleitung in `docs/ios-app-store.md` (Apple-Konto, APNs-Schlüssel, Archivieren, TestFlight, Store-Eintrag, Review-Notizen).
 Es wurde unter Windows vorbereitet und konnte dort nicht gebaut werden: der erste Xcode-Build ist der erste echte Test. Zwei Dinge sind Apple-Pflicht und im
@@ -485,6 +485,11 @@ löschen; Status DEAKTIVIERT via gesetztem `passwordChangedAt`, damit das Konto 
 A visual redesign proposal ("Signalrot") was produced in Claude Design and checked for desktop/iOS/Android
 feasibility before any code changed. The check found the mockup unsafe to adopt wholesale: it's a static
 canvas file (Claude Design's own `<x-dc>`/`{{ }}` template syntax, not runnable code) with two parallel
+fixed-width mockups (1160px desktop, 390px mobile) and zero `@media` queries, so none of its markup is
+reusable — only the color/type language transfers. Its mobile section specifically has no
+`env(safe-area-inset-*)` handling anywhere and no `position:fixed` on the bottom tab bar (it only *looks*
+fixed inside the mockup's static fake-phone frame), and its News module has no mobile layout for the admin
+composer at all (only a "Nachricht senden" trigger button, no destination screen) — adopting the mockup's
 bottom-tab-bar navigation for real would mean building genuine safe-area-aware fixed positioning and
 designing that missing composer flow from scratch, both real engineering work, not a copy job.
 
