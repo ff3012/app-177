@@ -73,7 +73,10 @@ export interface DashboardVehicleBooking {
   borrowerName: string;
 }
 
-/** Ausgeborgte Fahrzeuge der nächsten 30 Tage (Design-Spec §3), Limit 8 für die Tabelle - die
+/** Ausgeborgte Fahrzeuge der nächsten 30 Tage (Design-Spec §3) - einschließlich einer Buchung, die gerade
+ * läuft (Beginn schon vorbei, Ende noch nicht: `endsAt >= now`, nicht `startsAt >= now`; sonst verschwand ein
+ * Fahrzeug vom Dashboard, sobald seine Ausleihe begonnen hatte, also genau dann, wenn es tatsächlich
+ * ausgeborgt ist). Limit 8 für die Tabelle - die
  * Gesamtzahl (ohne Limit) liefert getUpcomingVehicleBookingsCount() separat für die Fußzeile. Nur
  * GENEHMIGT: eine noch nicht (oder nicht mehr) freigegebene Reservierung ist für den öffentlichen
  * Kiosk-Screen nicht "die Wahrheit" - sie könnte noch abgelehnt werden. */
@@ -85,7 +88,8 @@ export async function getDashboardVehicleBookings(organizationId: string): Promi
     where: {
       vehicle: { organizationId },
       status: 'GENEHMIGT',
-      startsAt: { gte: now, lte: windowEnd },
+      endsAt: { gte: now },
+      startsAt: { lte: windowEnd },
     },
     orderBy: { startsAt: 'asc' },
     take: MAX_VEHICLE_BOOKINGS,
@@ -111,7 +115,8 @@ export async function getUpcomingVehicleBookingsCount(organizationId: string): P
     where: {
       vehicle: { organizationId },
       status: 'GENEHMIGT',
-      startsAt: { gte: now, lte: windowEnd },
+      endsAt: { gte: now },
+      startsAt: { lte: windowEnd },
     },
   });
 }
