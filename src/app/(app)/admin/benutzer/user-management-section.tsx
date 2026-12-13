@@ -928,6 +928,7 @@ export function UserManagementSection({
                       userId={u.id}
                       isActive={u.isActive}
                       isSelf={u.id === currentUserId}
+                      neverLoggedIn={!u.passwordChangedAt && !u.lastLoginAt}
                       onEdit={() => openEdit(u.id)}
                     />
                   </span>

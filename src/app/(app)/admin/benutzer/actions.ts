@@ -241,6 +241,57 @@ export async function sendPasswordResetEmailToUser(userId: string): Promise<Pass
   return { success: true };
 }
 
+/** Bis zu dieser Anzahl Einladungen je Benutzer und Stunde (gleiches Muster wie die Reset-Mails oben). */
+const INVITE_RATE_LIMIT_MAX = 3;
+
+/**
+ * Sendet die Willkommens-/Einladungs-Mail (sendActivationEmail, dieselbe Mail wie beim Anlegen) erneut an
+ * einen Benutzer, der sich noch nie angemeldet hat. Der ursprüngliche Token steht nur als Hash in der DB
+ * und lässt sich nicht erneut versenden - deshalb wird ein frischer Aktivierungs-Token (7 Tage gültig)
+ * erzeugt; ältere, noch ungenutzte Links bleiben bis zu ihrem Ablauf gültig.
+ * "Noch nie angemeldet" = weder je ein Passwort gesetzt (passwordChangedAt, wird bei Aktivierung gesetzt)
+ * noch je eine Anmeldung/Nutzung (lastLoginAt). Ein bewusst deaktivierter, früher aktiver Benutzer
+ * bekommt dadurch keine Einladung.
+ */
+export async function resendActivationEmailToUser(userId: string): Promise<PasswordResetEmailState> {
+  const currentUser = await requireUser();
+
+  const targetUser = await prisma.user.findUnique({ where: { id: userId } });
+  if (!targetUser) {
+    return { error: 'Benutzer wurde nicht gefunden.' };
+  }
+  assertPermission(canManageUserRecord(currentUser, targetUser));
+
+  if (targetUser.passwordChangedAt || targetUser.lastLoginAt) {
+    return { error: 'Dieser Benutzer hat sich bereits angemeldet - bitte stattdessen "Passwort zurücksetzen" verwenden.' };
+  }
+
+  const recentInvites = await prisma.passwordToken.count({
+    where: {
+      userId: targetUser.id,
+      purpose: TokenPurpose.ACTIVATION,
+      createdAt: { gte: new Date(Date.now() - RESET_RATE_LIMIT_WINDOW_MS) },
+    },
+  });
+  if (recentInvites >= INVITE_RATE_LIMIT_MAX) {
+    return { error: 'Zu viele Einladungen in der letzten Stunde für diesen Benutzer. Bitte später erneut versuchen.' };
+  }
+
+  try {
+    const token = await createToken(targetUser.id, TokenPurpose.ACTIVATION);
+    await sendActivationEmail(targetUser, token);
+  } catch (error) {
+    console.error('Einladungs-E-Mail (erneut) fehlgeschlagen:', error);
+    return { error: 'E-Mail konnte nicht gesendet werden. Bitte Mailjet-Konfiguration prüfen.' };
+  }
+
+  console.log(
+    `Einladung erneut gesendet an ${targetUser.email} von ${currentUser.email} (${currentUser.id}) um ${new Date().toISOString()}`,
+  );
+
+  return { success: true };
+}
+
 export interface BulkActionState {
   success?: boolean;
   affectedCount?: number;

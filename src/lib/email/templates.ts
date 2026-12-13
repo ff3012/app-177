@@ -7,6 +7,7 @@ function baseUrl(): string {
 export async function sendActivationEmail(user: { email: string; firstName: string; lastName: string }, token: string) {
   const link = `${baseUrl()}/aktivieren/${token}`;
   const faqLink = `${baseUrl()}/how-to.html`;
+  const installLink = `${baseUrl()}/app-installieren`;
   await sendEmail({
     to: user.email,
     toName: `${user.firstName} ${user.lastName}`,
@@ -24,6 +25,9 @@ export async function sendActivationEmail(user: { email: string; firstName: stri
       '',
       '* Kalender für alle Termine im Bezirk, Abschnitt und Feuerwehr',
       '* Verwaltung Drohnengruppe BFKDO St. Pölten',
+      '',
+      'App auf dem Handy installieren (Android und iPhone):',
+      installLink,
       '',
       'Es freut uns dich in der neuen App bald zu sehen.',
       '',
@@ -43,6 +47,7 @@ export async function sendActivationEmail(user: { email: string; firstName: stri
       `<p>Bitte aktiviere dein Konto und lege dein Passwort fest:<br><a href="${link}">${link}</a><br>Der Link ist 7 Tage gültig.</p>`,
       '<p>In der neuen App hast du folgende Funktionen</p>',
       '<ul><li>Kalender für alle Termine im Bezirk, Abschnitt und Feuerwehr</li><li>Verwaltung Drohnengruppe BFKDO St. Pölten</li></ul>',
+      `<p>App auf dem Handy installieren (Android und iPhone):<br><a href="${installLink}">${installLink}</a></p>`,
       '<p>Es freut uns dich in der neuen App bald zu sehen.</p>',
       `<p>Häufige Fragen (z. B. wie du die App aufs Handy installierst oder ein neues Passwort setzt) findest du hier:<br><a href="${faqLink}">${faqLink}</a></p>`,
       '<p>Feedback kannst du gerne direkt in der App mit uns teilen.</p>',

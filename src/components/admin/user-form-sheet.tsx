@@ -27,7 +27,7 @@ import { OrgSearchSelect } from '@/components/admin/org-search-select';
 import { formatRelativeDate } from '@/lib/format';
 import { mcpRank, type McpAccessLevel } from '@/lib/mcp/access';
 import { DRONE_ROLE_OPTIONS, userSchema, type DroneRoleOption, type UserInput } from '@/lib/validation/user.schema';
-import { createUser, updateUser, deleteUser, sendPasswordResetEmailToUser, revokeMcpTokens } from '@/app/(app)/admin/benutzer/actions';
+import { createUser, updateUser, deleteUser, sendPasswordResetEmailToUser, resendActivationEmailToUser, revokeMcpTokens } from '@/app/(app)/admin/benutzer/actions';
 import { getIcalLinkForUser, regenerateIcalLinkForUser } from '@/app/(app)/admin/benutzer/ical-actions';
 import type { AdminIcalInfo } from '@/lib/calendar/ical-token-access';
 
@@ -185,6 +185,8 @@ export function UserFormSheet({
   const [confirmReset, setConfirmReset] = useState(false);
   const [resetPending, setResetPending] = useState(false);
   const [resetSent, setResetSent] = useState(false);
+  const [invitePending, setInvitePending] = useState(false);
+  const [inviteSent, setInviteSent] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deletePending, setDeletePending] = useState(false);
   const [revokePending, setRevokePending] = useState(false);
@@ -354,6 +356,24 @@ export function UserFormSheet({
     resetCooldownRef.current = setTimeout(() => setResetSent(false), RESET_COOLDOWN_MS);
   }
 
+  async function handleResendInvite() {
+    if (!target) return;
+    setInvitePending(true);
+    try {
+      const result = await resendActivationEmailToUser(target.id);
+      if (result.error) {
+        toast.error(result.error);
+        return;
+      }
+      toast.success(`Einladung an ${target.email} erneut gesendet.`);
+      // Gleiche 60s-Sperre gegen Mehrfachklicks wie beim Reset-Mail-Button; das Server-Limit gilt unabhängig.
+      setInviteSent(true);
+      setTimeout(() => setInviteSent(false), RESET_COOLDOWN_MS);
+    } finally {
+      setInvitePending(false);
+    }
+  }
+
   async function handleRevokeMcp() {
     if (!target) return;
     setRevokePending(true);
@@ -454,6 +474,9 @@ export function UserFormSheet({
   // letzten Login-Zeitpunkt, sondern wird bei jeder echten Nutzung (gedrosselt) mit-aktualisiert -
   // Copy hier entsprechend "zuletzt aktiv" statt "zuletzt angemeldet".
   const lastLoginAt = target?.lastLoginAt ? new Date(target.lastLoginAt) : null;
+  // Noch nie angemeldet: weder je ein Passwort gesetzt noch je aktiv gewesen (gleiche Regel wie
+  // resendActivationEmailToUser serverseitig).
+  const neverLoggedIn = Boolean(target) && !target?.passwordChangedAt && !target?.lastLoginAt;
   const lastLogin = formatRelativeDate(lastLoginAt, { fallback: 'noch nie aktiv' });
 
   return (
@@ -635,6 +658,26 @@ export function UserFormSheet({
                         <p className="mt-1.5 text-xs text-ink-faint" title={passwordChanged.title}>
                           Zuletzt geändert {passwordChanged.label} · Der Link ist 24 Stunden gültig.
                         </p>
+                        {neverLoggedIn && (
+                          <div className="mt-4">
+                            <div className="flex items-center justify-between gap-3.5">
+                              <span className="text-[13px] font-medium text-ink">Einladung</span>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                className="h-[42px] px-4"
+                                disabled={invitePending || inviteSent || !target?.email}
+                                onClick={handleResendInvite}
+                              >
+                                {inviteSent ? 'Gesendet' : invitePending ? 'Sende…' : 'Einladung nochmals zusenden'}
+                              </Button>
+                            </div>
+                            <p className="mt-1.5 text-xs text-ink-faint">
+                              Dieser Benutzer hat sich noch nie angemeldet. Die Willkommens-E-Mail wird mit einem neuen,
+                              7 Tage gültigen Aktivierungslink erneut gesendet.
+                            </p>
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>

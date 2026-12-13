@@ -20,12 +20,14 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { deleteUser, sendPasswordResetEmailToUser, setUserActive } from './actions';
+import { deleteUser, resendActivationEmailToUser, sendPasswordResetEmailToUser, setUserActive } from './actions';
 
 interface UserRowActionsProps {
   userId: string;
   isActive: boolean;
   isSelf: boolean;
+  /** Benutzer hat sich noch nie angemeldet (weder Passwort gesetzt noch je aktiv) - zeigt "Einladung nochmals zusenden". */
+  neverLoggedIn: boolean;
   onEdit: () => void;
 }
 
@@ -35,8 +37,19 @@ interface UserRowActionsProps {
  * durch dieses Menü ersetzt, nicht nur ergänzt. "Aktivieren/Deaktivieren" ruft den neuen dünnen
  * setUserActive-Wrapper (actions.ts), "Löschen" wiederverwendet die bestehende deleteUser-Action
  * unverändert, nur hinter einem AlertDialog statt der alten eigenen Bestätigungs-Textzeile. */
-export function UserRowActions({ userId, isActive, isSelf, onEdit }: UserRowActionsProps) {
+export function UserRowActions({ userId, isActive, isSelf, neverLoggedIn, onEdit }: UserRowActionsProps) {
   const [pending, startTransition] = useTransition();
+
+  function handleResendInvite() {
+    startTransition(async () => {
+      const result = await resendActivationEmailToUser(userId);
+      if (result.error) {
+        toast.error(result.error);
+      } else {
+        toast.success('Einladung wurde erneut gesendet.');
+      }
+    });
+  }
 
   function handleToggleActive() {
     startTransition(async () => {
@@ -85,6 +98,11 @@ export function UserRowActions({ userId, isActive, isSelf, onEdit }: UserRowActi
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" onClick={(event) => event.stopPropagation()}>
           <DropdownMenuItem onSelect={onEdit}>Bearbeiten</DropdownMenuItem>
+          {neverLoggedIn && (
+            <DropdownMenuItem disabled={pending} onSelect={handleResendInvite}>
+              Einladung nochmals zusenden
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem disabled={pending} onSelect={handlePasswordReset}>
             Passwort zurücksetzen
           </DropdownMenuItem>

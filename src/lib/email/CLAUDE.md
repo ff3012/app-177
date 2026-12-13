@@ -51,6 +51,14 @@ Password Reset und Login Token behalten die alte "bitte nicht antworten"-Zeile u
 Willkommens-Mail ist davon abgewichen. Beide Mails (Willkommen + Passwort-Reset) verlinken zusätzlich
 `/how-to.html` (die öffentliche FAQ-Seite, siehe unten) über einen neuen `faqLink = ${baseUrl()}/how-to.html`.
 
+**App-Installieren-Link in der Willkommens-Mail (2026-12-13)**: `sendActivationEmail` enthält zusätzlich
+`${baseUrl()}/app-installieren` (die öffentliche Installationsseite, siehe `src/app/dashboard/CLAUDE.md`).
+**"Einladung nochmals zusenden"** (`resendActivationEmailToUser` in `admin/benutzer/actions.ts`, Zeilenmenü und
+Edit-Sheet): sendet dieselbe Willkommens-Mail an Benutzer, die sich noch nie angemeldet haben
+(`passwordChangedAt` UND `lastLoginAt` leer). Der alte Token ist nur als Hash gespeichert und nicht erneut
+versendbar, daher wird ein NEUER Aktivierungs-Token erzeugt (ältere ungenutzte Links bleiben bis zum Ablauf
+gültig); höchstens 3 Einladungen je Benutzer und Stunde.
+
 **FAQ-Seite (`public/how-to.html`, GitHub-Repo-URL für Vorab-Fassung s. `gh-pages`-Branch)**: eine
 statische, selbstständige HTML-Seite (kein Build-Schritt, keine App-Abhängigkeiten) unter
 `/how-to.html` — Next.js liefert alles unter `public/` unverändert am Wurzelpfad aus. Beantwortet:
