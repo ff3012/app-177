@@ -18,13 +18,15 @@ den Rest, der einen Mac und dein Apple-Konto braucht.
 
 | Was | Wofür |
 | --- | --- |
-| Apple Developer Program (99 USD/Jahr) | Signieren, TestFlight, Store, Push-Schlüssel |
+| Apple Developer Program (Organisationskonto) | Signieren, TestFlight, Store, Push-Schlüssel |
 | Mac mit aktuellem **Xcode** (Mac App Store) | Archivieren und Hochladen. Apple verlangt für neue Uploads jeweils das aktuelle SDK. |
 | **Node.js 22 oder neuer** (`node -v`) und Git | `npm ci`, `cap sync` |
 | Ein iPhone zum Testen | Push funktioniert **nicht** im Simulator |
 
-> Dein Konto ist ein **Einzelkonto** (so im Rollout-Design festgelegt). Im Store steht dann dein persönlicher Name als
-> Anbieter, nicht „BFKDO St. Pölten“. Das lässt sich nur mit einem Organisationskonto (D-U-N-S-Nummer) ändern.
+> Das Konto ist als **Government Organization** auf die **Freiwillige Feuerwehr Wolfsgraben** beantragt (Körperschaft öffentlichen
+> Rechts, § 33 Abs. 2 NÖ Feuerwehrgesetz 2015, keine D-U-N-S-Nummer nötig). Im Store steht die Feuerwehr Wolfsgraben als Anbieter,
+> nicht „BFKDO St. Pölten“: Für Name und Wappen des BFKDO vor dem Einreichen eine kurze schriftliche Zustimmung einholen
+> (Richtlinie 5.2.1). Die Jahresgebühr (99 USD) kann Behörden bei kostenlosen Apps erlassen werden (Fee Waiver).
 
 ---
 

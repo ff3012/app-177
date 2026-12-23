@@ -91,7 +91,7 @@ BFKDO,FF,Kalender,Termine,Fahrzeug,Reservierung,Atemschutz,Drohne,Flugbuch,Beric
 | Support-URL | `https://bfkdo-stpoelten.at/` |
 | Marketing-URL | leer lassen (freiwillig) |
 | Datenschutz-URL | `https://app-17.bfkdo-stpoelten.at/datenschutz` |
-| Copyright | `2026 Florian Krebs` (Anbieter laut Einzelkonto, ohne ©-Zeichen; vor dem Eintragen prüfen) |
+| Copyright | `2026 Freiwillige Feuerwehr Wolfsgraben` (Anbieter laut Apple-Konto, ohne ©-Zeichen) |
 | Preis | Kostenlos |
 | Neue Funktionen | Entfällt bei Version 1.0 |
 
