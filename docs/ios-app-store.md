@@ -117,13 +117,12 @@ Funktioniert Push nicht, siehe *Fehlersuche* unten.
 | Feld | Wert |
 | --- | --- |
 | Name | APP-17 |
-| Untertitel (max. 30 Zeichen) | z. B. „Feuerwehr Bezirk St. Pölten“ |
+| Untertitel, Werbetext, Beschreibung, Suchbegriffe | Fertig zum Kopieren in [app-store-texte.md](app-store-texte.md) |
 | Datenschutz-URL | `https://app-17.bfkdo-stpoelten.at/datenschutz` |
 | Support-URL | z. B. `https://bfkdo-stpoelten.at/` oder eine Kontaktseite |
-| Kategorie | Primär *Dienstprogramme* oder *Produktivität* |
+| Kategorie | Primär *Produktivität*, sekundär *Dienstprogramme* |
 | Altersfreigabe | 4+ (keine anstößigen Inhalte) im Fragebogen alle „Nein“ |
-| Beschreibung | Mitglieder-App der Freiwilligen Feuerwehren im Bezirk St. Pölten: Kalender, Meine Feuerwehr (Atemschutz, Fahrzeug-Reservierungen, Berichte), News mit Push, Drohnengruppe. Nur für Mitglieder, Zugang über ein Konto. |
-| Screenshots | iPhone 6.9″ (1320 × 2868), ohne Transparenzkanal und ohne echte Mitgliedernamen. iPad-Bilder sind nicht nötig, weil die App nur für iPhone eingestellt ist (`TARGETED_DEVICE_FAMILY = 1`). Mindestens 3, aus dem TestFlight-Build/Simulator (im Simulator: `Cmd+S`). |
+| Screenshots | Fertig in [app-store-screenshots/iphone-6.9](app-store-screenshots/iphone-6.9/). Für neue Bilder gilt: iPhone 6.9″ (1320 × 2868), ohne Transparenzkanal und ohne echte Mitgliedernamen. iPad-Bilder sind nicht nötig, weil die App nur für iPhone eingestellt ist (`TARGETED_DEVICE_FAMILY = 1`). Mindestens 3, aus dem TestFlight-Build/Simulator (im Simulator: `Cmd+S`). |
 
 **Datenschutz-Fragebogen („App-Datenschutz“)**: muss zur `PrivacyInfo.xcprivacy` passen. Alles „Mit dem Nutzer verknüpft“, „Nicht für Tracking“,
 Zweck „App-Funktionalität“:
