@@ -29,7 +29,10 @@ const config: CapacitorConfig = {
     errorPath: 'offline.html',
   },
   ios: {
-    contentInset: 'automatic',
+    // 'never', weil die Seiten den Platz für Statusleiste/Notch selbst einrechnen (viewport-fit=cover
+    // plus .pt-safe & Co. in globals.css). Mit 'automatic' rechnet iOS ihn nach dem Drehen ein
+    // zweites Mal dazu und der Inhalt rutscht nach unten.
+    contentInset: 'never',
   },
   plugins: {
     SplashScreen: {
