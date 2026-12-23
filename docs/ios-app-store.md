@@ -6,7 +6,7 @@ den Rest, der einen Mac und dein Apple-Konto braucht.
 
 ## Was schon im Repo fertig ist
 
-- Xcode-Projekt `ios/App` mit Bundle-ID `at.bfkdostpoelten.app`, Name **APP-17**, iPhone + iPad, Mindest-iOS 15.
+- Xcode-Projekt `ios/App` mit Bundle-ID `at.bfkdostpoelten.app`, Name **APP-17**, nur iPhone, Mindest-iOS 15.
 - App-Icon (1024 × 1024, ohne Transparenz), Startbild, Kamera-/Fotos-Texte, Export-Compliance (`ITSAppUsesNonExemptEncryption = NO`).
 - **Push (APNs):** Entitlement `ios/App/App/App.entitlements`, Hintergrundmodus `remote-notification`, Token-Weitergabe im
   `AppDelegate.swift`, Server-Versand in `src/lib/push/apns-client.ts`.
@@ -108,7 +108,7 @@ Auf dem iPhone die TestFlight-App installieren, dich als internen Tester einlade
 - [ ] Abmelden und wieder anmelden, Push funktioniert weiter (und nach dem Abmelden kommt keine Push-Nachricht mehr an).
 - [ ] **Konto löschen** mit einem **Testkonto** (nicht mit deinem echten!): Passwort eingeben, Haken setzen, löschen → du wirst abgemeldet,
       eine erneute Anmeldung mit dem Konto ist nicht mehr möglich.
-- [ ] iPad (falls vorhanden): Hoch- und Querformat, nichts abgeschnitten.
+- [ ] iPad (falls vorhanden): Die iPhone-App startet dort im Kompatibilitätsmodus und ist bedienbar (Apple prüft das manchmal).
 
 Funktioniert Push nicht, siehe *Fehlersuche* unten.
 
@@ -123,7 +123,7 @@ Funktioniert Push nicht, siehe *Fehlersuche* unten.
 | Kategorie | Primär *Dienstprogramme* oder *Produktivität* |
 | Altersfreigabe | 4+ (keine anstößigen Inhalte) im Fragebogen alle „Nein“ |
 | Beschreibung | Mitglieder-App der Freiwilligen Feuerwehren im Bezirk St. Pölten: Kalender, Meine Feuerwehr (Atemschutz, Fahrzeug-Reservierungen, Berichte), News mit Push, Drohnengruppe. Nur für Mitglieder, Zugang über ein Konto. |
-| Screenshots | iPhone 6.9″ (1320 × 2868) und **iPad 13″** (2064 × 2752), weil die App auch iPads unterstützt. Mindestens 3 je Größe, aus dem TestFlight-Build/Simulator (im Simulator: `Cmd+S`). |
+| Screenshots | iPhone 6.9″ (1320 × 2868), ohne Transparenzkanal und ohne echte Mitgliedernamen. iPad-Bilder sind nicht nötig, weil die App nur für iPhone eingestellt ist (`TARGETED_DEVICE_FAMILY = 1`). Mindestens 3, aus dem TestFlight-Build/Simulator (im Simulator: `Cmd+S`). |
 
 **Datenschutz-Fragebogen („App-Datenschutz“)**: muss zur `PrivacyInfo.xcprivacy` passen. Alles „Mit dem Nutzer verknüpft“, „Nicht für Tracking“,
 Zweck „App-Funktionalität“:
